@@ -21,6 +21,7 @@ const { createBoardRouter } = require('./routes/boards');
 const { createCatalogRouter } = require('./routes/catalog');
 const { createFavoriteRouter } = require('./routes/favorites');
 const { createBlockRouter } = require('./routes/blocks');
+const { createPrivacyRouter } = require('./routes/privacy');
 const { createFollowRouter } = require('./routes/follows');
 const { createFriendRouter } = require('./routes/friends');
 const { createProfileRouter } = require('./routes/profile');
@@ -33,6 +34,8 @@ const { createHealthRouter } = require('./routes/health');
 const { createFavoriteRepository } = require('./favorites/favorite-repository');
 const { createFavoriteService } = require('./favorites/favorite-service');
 const { createBlockRepository } = require('./blocks/block-repository');
+const { createPrivacyRepository } = require('./privacy/privacy-repository');
+const { createPrivacyService } = require('./privacy/privacy-service');
 const { createBlockService } = require('./blocks/block-service');
 const { createFollowRepository } = require('./follows/follow-repository');
 const { createFollowService } = require('./follows/follow-service');
@@ -74,6 +77,7 @@ function createDefaultServices(db) {
     friendService: createFriendService({ friends, profiles }),
     followService: createFollowService({ follows: createFollowRepository(db.pool), profiles }),
     blockService: createBlockService({ blocks: createBlockRepository(db.pool), profiles }),
+    privacyService: createPrivacyService({ privacy: createPrivacyRepository(db.pool) }),
     ratingService: createRatingService({ ratings, catalog }),
     reviewService: createReviewService({ reviews, catalog }),
     searchService: createSearchService({ searchRepository: createSearchRepository(db.pool) }),
@@ -122,6 +126,7 @@ function createApp({
   friendChangesLimit,
   followChangesLimit,
   blockChangesLimit,
+  privacyChangesLimit,
   profileChangesLimit,
   boardChangesLimit,
 }) {
@@ -156,6 +161,7 @@ function createApp({
   app.use(createFriendRouter(services.friendService, friendChangesLimit));
   app.use(createFollowRouter(services.followService, followChangesLimit));
   app.use(createBlockRouter(services.blockService, blockChangesLimit));
+  app.use(createPrivacyRouter(services.privacyService, privacyChangesLimit));
   app.use(createAccountRouter(services.accountService, profileChangesLimit));
   app.use(createBoardRouter(services.boardService, boardChangesLimit));
   app.use('/search', createSearchRouter(services.searchService));
