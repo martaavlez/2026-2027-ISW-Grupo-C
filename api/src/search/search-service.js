@@ -21,7 +21,10 @@ function createSearchService({ searchRepository }) {
         imageUrl: safeImageUrl(artist.imageUrl),
       })),
       users: found.users.map((user) => ({ ...user, photoUrl: safeImageUrl(user.photoUrl) })),
-      communities: found.communities,
+      communities: found.communities.map((community) => ({
+        ...community,
+        imageUrl: safeImageUrl(community.imageUrl),
+      })),
     };
   }
 

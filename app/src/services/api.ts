@@ -235,7 +235,13 @@ export type SearchResults = {
   }[];
   artists: { id: string; name: string; genre: string | null; imageUrl: string | null }[];
   users: { username: string; name: string; photoUrl: string | null }[];
-  communities: { id: string; name: string; access: 'public' | 'private'; membersCount: number }[];
+  communities: {
+    id: string;
+    name: string;
+    access: 'public' | 'private';
+    membersCount: number;
+    imageUrl?: string | null;
+  }[];
 };
 
 export type SearchResult = { ok: true; data: SearchResults } | { ok: false; error: string };

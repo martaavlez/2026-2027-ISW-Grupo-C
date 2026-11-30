@@ -143,7 +143,7 @@ export function ArtistRow({ artist }: { artist: SearchResults['artists'][number]
 
 /**
  * Resultados separados por categorías (PA-03-01). Las categorías sin resultados no salen.
- * Usuarios y comunidades todavía no tienen página propia: se enlazarán con sus HU.
+ * Cada usuario lleva a su perfil (HU-24) y cada comunidad a su página (HU-14).
  */
 export function SearchResultList({ results }: { results: SearchResults }) {
   return (
@@ -178,8 +178,9 @@ export function SearchResultList({ results }: { results: SearchResults }) {
         {results.communities.map((community) => (
           <Row
             key={community.id}
-            thumb={<Thumb url={null} label={community.name} />}
+            thumb={<Thumb url={community.imageUrl ?? null} label={community.name} />}
             title={community.name}
+            href={`/comunidad/${encodeURIComponent(community.id)}`}
             detail={headline([
               community.access === 'public' ? 'Pública' : 'Privada',
               `${formatCount(community.membersCount)} ${community.membersCount === 1 ? 'miembro' : 'miembros'}`,

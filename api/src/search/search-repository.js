@@ -54,7 +54,7 @@ const USERS_QUERY = `
    ORDER BY ${rank('u.username')} LIMIT $4`;
 
 const COMMUNITIES_QUERY = `
-  SELECT c.id::text AS id, c.name::text AS name, c.access,
+  SELECT c.id::text AS id, c.name::text AS name, c.access, c.image_url AS "imageUrl",
          (SELECT count(*)::int FROM community_memberships m WHERE m.community_id = c.id)
            AS "membersCount"
     FROM communities c

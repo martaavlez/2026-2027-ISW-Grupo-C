@@ -91,7 +91,13 @@ describeIfDatabase('HU-03 · Buscar contenido (integración)', () => {
     expect(response.body.albums[1]).toMatchObject({ type: 'ep', releaseYear: 2024 });
     expect(response.body.artists.map((a) => a.name)).toEqual(['Zqrata Neón']);
     expect(response.body.communities).toEqual([
-      { id: expect.any(String), name: 'Zqrata Fans', access: 'public', membersCount: 0 },
+      {
+        id: expect.any(String),
+        name: 'Zqrata Fans',
+        access: 'public',
+        membersCount: 0,
+        imageUrl: null,
+      },
     ]);
   });
 

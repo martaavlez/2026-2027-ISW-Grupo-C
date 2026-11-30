@@ -7,7 +7,7 @@ import { Logo } from './Logo';
 /**
  * Barra superior: HERTZ a la izquierda; a la derecha la lupa del buscador (HU-03) y el avatar.
  * Sin sesión (visitante), en lugar del avatar sale «CREAR CUENTA».
- * Los enlaces INICIO · DESCUBRIR · COMUNIDAD se añaden con sus HU.
+ * COMUNIDAD lleva a las comunidades (HU-14); INICIO y DESCUBRIR se añaden con sus HU.
  */
 export function TopBar({ userName }: { userName?: string }) {
   const colors = useColors();
@@ -15,6 +15,9 @@ export function TopBar({ userName }: { userName?: string }) {
     <View style={[styles.bar, { borderBottomColor: colors.ink }]}>
       <Logo />
       <View style={styles.right}>
+        <Link href="/comunidades" style={[styles.navLink, { color: colors.ink }]}>
+          COMUNIDAD
+        </Link>
         <SearchLink />
         {userName ? <UserAvatar userName={userName} /> : <SignUpLink />}
       </View>
@@ -79,6 +82,7 @@ function UserAvatar({ userName }: { userName: string }) {
 }
 
 const styles = StyleSheet.create({
+  navLink: { fontFamily: fonts.mono, fontSize: 13 },
   bar: {
     height: 64,
     borderBottomWidth: 2,
