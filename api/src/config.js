@@ -19,10 +19,20 @@ function readJwtSecret() {
   return secret || 'solo-para-desarrollo-no-usar-en-produccion';
 }
 
+// RNF-12: qué web puede llamar a la API. En producción hay que decirlo; sin ella, cualquier
+// página podría usar la API desde el navegador de quien tenga la sesión abierta.
+function readCorsOrigin() {
+  const origin = process.env.CORS_ORIGIN;
+  if (isProduction && (!origin || origin.trim() === '*')) {
+    throw new Error('CORS_ORIGIN es obligatoria en producción y no puede ser *');
+  }
+  return origin || '*';
+}
+
 const config = {
   port: Number(process.env.PORT) || 3000,
   databaseUrl: process.env.DATABASE_URL,
-  corsOrigin: process.env.CORS_ORIGIN || '*',
+  corsOrigin: readCorsOrigin(),
   jwtSecret: readJwtSecret(),
   jwtExpiresIn: '24h',
   // Intentos permitidos por IP en las rutas de autenticación (frena ataques de fuerza bruta).
