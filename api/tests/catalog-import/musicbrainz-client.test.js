@@ -4,8 +4,13 @@ const {
   MusicBrainzUnavailableError,
 } = require('../../src/catalog-import/musicbrainz-client');
 
-function jsonResponse(body, status = 200) {
-  return { ok: status >= 200 && status < 300, status, json: async () => body };
+function jsonResponse(body, status = 200, headers = {}) {
+  return {
+    ok: status >= 200 && status < 300,
+    status,
+    headers: { get: (name) => headers[name] ?? null },
+    json: async () => body,
+  };
 }
 
 function clientWith(fetchFn, clock = { time: 0 }) {
@@ -85,14 +90,38 @@ test('test_getRelease_whenNotFound_returnsNull', async () => {
   await expect(client.getRelease('missing')).resolves.toBeNull();
 });
 
-test('test_search_whenMusicBrainzIsDown_throwsUnavailableAfterThreeAttempts', async () => {
+test('test_search_whenMusicBrainzIsDown_throwsUnavailableAfterFourAttempts', async () => {
   const fetchFn = jest.fn().mockRejectedValue(new Error('ECONNREFUSED'));
   const { client } = clientWith(fetchFn);
 
   await expect(client.searchReleaseGroups({ tag: 'rock', limit: 1 })).rejects.toThrow(
     MusicBrainzUnavailableError,
   );
-  expect(fetchFn).toHaveBeenCalledTimes(3);
+  expect(fetchFn).toHaveBeenCalledTimes(4);
+});
+
+test('test_getRelease_whenServerStaysBusy_waitsLongerEachTimeBeforeGivingUp', async () => {
+  const fetchFn = jest.fn().mockResolvedValue(jsonResponse({}, 503));
+  const { client, sleep } = clientWith(fetchFn);
+
+  await expect(client.getRelease('release')).rejects.toThrow(
+    'MusicBrainz no está disponible (respondió 503)',
+  );
+  const retryWaits = sleep.mock.calls.map(([ms]) => ms).filter((ms) => ms >= 5000);
+  expect(retryWaits).toEqual([5000, 15000, 30000]);
+});
+
+test('test_getRelease_whenServerAsksToWait_respectsRetryAfterWithALimit', async () => {
+  const fetchFn = jest
+    .fn()
+    .mockResolvedValueOnce(jsonResponse({}, 429, { 'Retry-After': '20' }))
+    .mockResolvedValueOnce(jsonResponse({}, 503, { 'Retry-After': '600' }))
+    .mockResolvedValueOnce(jsonResponse({ id: 'release' }));
+  const { client, sleep } = clientWith(fetchFn);
+
+  await expect(client.getRelease('release')).resolves.toEqual({ id: 'release' });
+  const retryWaits = sleep.mock.calls.map(([ms]) => ms).filter((ms) => ms >= 5000);
+  expect(retryWaits).toEqual([20000, 60000]);
 });
 
 test('test_search_whenRequestIsRejected_doesNotRetry', async () => {

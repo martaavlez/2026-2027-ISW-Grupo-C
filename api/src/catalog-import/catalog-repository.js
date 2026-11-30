@@ -217,6 +217,16 @@ function createCatalogRepository(pool) {
     return rows[0]?.id ?? null;
   }
 
+  /** De estos identificadores de MusicBrainz, los de los álbumes que ya están en el catálogo. */
+  async function findExistingAlbumExternalIds(externalIds) {
+    if (externalIds.length === 0) return new Set();
+    const { rows } = await pool.query(
+      'SELECT external_id FROM albums WHERE external_id = ANY($1::text[])',
+      [externalIds],
+    );
+    return new Set(rows.map((row) => row.external_id));
+  }
+
   /**
    * Guarda la foto encontrada (o que no tiene) y apunta que ya se buscó.
    * Nunca sustituye una foto que ya tenga, por ejemplo una que haya puesto el administrador.
@@ -241,6 +251,7 @@ function createCatalogRepository(pool) {
     findArtistsPendingImage,
     saveArtistImage,
     findArtistIdByExternalId,
+    findExistingAlbumExternalIds,
   };
 }
 

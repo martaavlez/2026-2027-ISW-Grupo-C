@@ -229,10 +229,11 @@ describe('Fotos de artistas', () => {
 describe('Importar un artista concreto', () => {
   const ROBE = '8e1c5e2b-3a4d-4f6a-9b7c-1d2e3f4a5b6c';
 
-  function artistRepository() {
+  function artistRepository(existing = []) {
     return {
       ...fakeRepository(),
       findArtistIdByExternalId: jest.fn().mockResolvedValue('42'),
+      findExistingAlbumExternalIds: jest.fn().mockResolvedValue(new Set(existing)),
       saveArtistImage: jest.fn().mockResolvedValue(),
     };
   }
@@ -263,6 +264,24 @@ describe('Importar un artista concreto', () => {
     expect(repository.saved.map((data) => data.album.genre)).toEqual(['Rock', null]);
     expect(repository.saveArtistImage).toHaveBeenCalledWith('42', image);
     expect(repository.startRun).not.toHaveBeenCalled();
+  });
+
+  test('test_importArtist_skipsAlbumsAlreadyInCatalogWithoutAskingMusicBrainz', async () => {
+    const repository = artistRepository(['test-mb-rg-1']);
+    const musicBrainz = fakeMusicBrainz({
+      releaseGroups: [releaseGroup(), releaseGroup({ id: 'test-mb-rg-2' })],
+    });
+    const { importer } = importerWith({ musicBrainz, repository });
+
+    const result = await importer.importArtist(ROBE);
+
+    expect(result).toMatchObject({ status: 'success', alreadyThere: 1 });
+    expect(repository.findExistingAlbumExternalIds).toHaveBeenCalledWith([
+      'test-mb-rg-1',
+      'test-mb-rg-2',
+    ]);
+    expect(musicBrainz.getRelease).toHaveBeenCalledTimes(1);
+    expect(repository.saved.map((data) => data.album.externalId)).toEqual(['test-mb-rg-2']);
   });
 
   test('test_importArtist_withInvalidId_throwsWithoutAskingMusicBrainz', async () => {

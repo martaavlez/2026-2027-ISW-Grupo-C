@@ -1,5 +1,9 @@
 const ONE_REQUEST_PER_SECOND_MS = 1100;
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
+// Si MusicBrainz va saturado (503) o pide que bajemos el ritmo (429), se espera cada vez más
+// antes de volver a intentarlo, para no cortar una importación larga por un rato de saturación.
+const BUSY_RETRY_DELAYS_MS = [5000, 15000, 30000];
+const MAX_RETRY_AFTER_MS = 60000;
 const PAGE_SIZE_LIMIT = 100;
 
 class MusicBrainzUnavailableError extends Error {
@@ -22,6 +26,12 @@ function chooseFetch(fetchFn) {
   return fetch;
 }
 
+/** Segundos que pide esperar MusicBrainz en la cabecera Retry-After (si la manda), en ms. */
+function readRetryAfterMs(response) {
+  const seconds = Number.parseInt(response.headers?.get?.('Retry-After') ?? '', 10);
+  return Number.isFinite(seconds) && seconds > 0 ? Math.min(seconds * 1000, MAX_RETRY_AFTER_MS) : 0;
+}
+
 function buildReleaseGroupQuery(tag, releasedSince) {
   const cleanTag = tag.replaceAll('"', '');
   const parts = [`tag:"${cleanTag}"`, 'primarytype:(album OR ep OR single)'];
@@ -38,7 +48,7 @@ function createMusicBrainzClient({
   userAgent,
   fetchFn,
   minIntervalMs = ONE_REQUEST_PER_SECOND_MS,
-  maxAttempts = 3,
+  retryDelaysMs = BUSY_RETRY_DELAYS_MS,
   sleep = defaultSleep,
   now = Date.now,
 }) {
@@ -63,17 +73,21 @@ function createMusicBrainzClient({
     );
 
     let lastProblem = 'sin respuesta';
-    for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    for (let attempt = 0; attempt <= retryDelaysMs.length; attempt += 1) {
+      let retryAfterMs = 0;
       try {
         const response = await fetchOnce(url);
         if (response.ok) return response.json();
         if (allowNotFound && response.status === 404) return null;
         lastProblem = `respondió ${response.status}`;
         if (!RETRYABLE_STATUSES.has(response.status)) break;
+        retryAfterMs = readRetryAfterMs(response);
       } catch (error) {
         lastProblem = error.message;
       }
-      if (attempt < maxAttempts) await sleep(minIntervalMs * attempt);
+      if (attempt < retryDelaysMs.length) {
+        await sleep(Math.max(retryDelaysMs[attempt], retryAfterMs));
+      }
     }
     throw new MusicBrainzUnavailableError(`MusicBrainz no está disponible (${lastProblem})`);
   }
