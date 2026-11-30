@@ -21,18 +21,26 @@ function readJwtSecret() {
 
 // RNF-12: qué web puede llamar a la API. En producción hay que decirlo; sin ella, cualquier
 // página podría usar la API desde el navegador de quien tenga la sesión abierta.
+// Se pueden dar varias separadas por comas (por ejemplo, la web publicada y la de pruebas).
 function readCorsOrigin() {
-  const origin = process.env.CORS_ORIGIN;
-  if (isProduction && (!origin || origin.trim() === '*')) {
+  const origins = (process.env.CORS_ORIGIN ?? '')
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+  if (isProduction && (origins.length === 0 || origins.includes('*'))) {
     throw new Error('CORS_ORIGIN es obligatoria en producción y no puede ser *');
   }
-  return origin || '*';
+  if (origins.length === 0) return '*';
+  return origins.length === 1 ? origins[0] : origins;
 }
 
 const config = {
   port: Number(process.env.PORT) || 3000,
   databaseUrl: process.env.DATABASE_URL,
   corsOrigin: readCorsOrigin(),
+  // Servidores intermedios de confianza delante de la API (1 en Render o Vercel). Así los límites
+  // de peticiones cuentan por la IP de cada usuario y no por la del servidor intermedio.
+  trustProxy: Math.max(0, toInteger(process.env.TRUST_PROXY, 0)),
   jwtSecret: readJwtSecret(),
   jwtExpiresIn: '24h',
   // Intentos permitidos por IP en las rutas de autenticación (frena ataques de fuerza bruta).

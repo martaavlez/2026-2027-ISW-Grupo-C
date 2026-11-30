@@ -14,3 +14,6 @@ dist/
 Thumbs.db
 .vscode/*
 !.vscode/extensions.json
+
+# Copias de la base de datos (llevan datos de usuarios)
+*.dump

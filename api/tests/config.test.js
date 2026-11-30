@@ -47,3 +47,24 @@ test('test_production_shortJwtSecret_refusesToStart', () => {
     }),
   ).toThrow('JWT_SECRET es obligatoria');
 });
+
+test('test_corsOrigin_acceptsSeveralOrigins_withoutTrailingSlash', () => {
+  const config = loadConfig({
+    NODE_ENV: 'production',
+    JWT_SECRET: SECRET,
+    CORS_ORIGIN: 'https://hertz.vercel.app/, https://hertz-pruebas.vercel.app',
+  });
+  expect(config.corsOrigin).toEqual([
+    'https://hertz.vercel.app',
+    'https://hertz-pruebas.vercel.app',
+  ]);
+  expect(() =>
+    loadConfig({ NODE_ENV: 'production', JWT_SECRET: SECRET, CORS_ORIGIN: 'https://a.app, *' }),
+  ).toThrow('no puede ser *');
+});
+
+test('test_trustProxy_isOffByDefault_andReadFromTheEnvironment', () => {
+  expect(loadConfig({ TRUST_PROXY: '' }).trustProxy).toBe(0);
+  expect(loadConfig({ TRUST_PROXY: '1' }).trustProxy).toBe(1);
+  expect(loadConfig({ TRUST_PROXY: '-3' }).trustProxy).toBe(0);
+});
