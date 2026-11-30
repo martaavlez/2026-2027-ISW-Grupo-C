@@ -27,6 +27,7 @@ Cuando se añade algo al esquema, en `migrations/` hay un archivo para aplicarlo
 psql -d repeat -f migrations/001-fotos-artistas.sql
 psql -d repeat -f migrations/002-portada-tableros.sql
 psql -d repeat -f migrations/003-fotos-usuarios.sql
+psql -d repeat -f migrations/004-imagen-comunidades.sql
 ```
 
 ## Datos de prueba

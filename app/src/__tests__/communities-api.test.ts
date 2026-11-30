@@ -1,0 +1,73 @@
+// HU-14 · Llamadas a la API de comunidades.
+import {
+  createCommunity,
+  getCommunities,
+  getCommunity,
+  getMyCommunities,
+  uploadCommunityImage,
+} from '../services/communities-api';
+
+const response = (status: number, body: unknown) =>
+  ({ ok: status < 300, status, json: async () => body }) as Response;
+
+test('test_createCommunity_postsTheForm_withTheToken_andWithoutCreator', async () => {
+  const fetchFn = jest.fn().mockResolvedValue(response(201, { id: '9' }));
+  const form = { name: 'Indie', description: 'De noche', rules: '', access: 'public' as const };
+  await expect(createCommunity('tok', form, fetchFn)).resolves.toEqual({
+    ok: true,
+    data: { id: '9' },
+  });
+  const [url, init] = fetchFn.mock.calls[0];
+  expect(url).toBe('http://localhost:3000/communities');
+  expect(init.method).toBe('POST');
+  expect(init.headers).toEqual({ 'Content-Type': 'application/json', Authorization: 'Bearer tok' });
+  expect(JSON.parse(init.body)).toEqual(form);
+});
+
+test('test_otherCalls_useTheRightPaths', async () => {
+  const fetchFn = jest.fn().mockResolvedValue(response(200, {}));
+  const image = new Blob(['x'], { type: 'image/png' });
+  await uploadCommunityImage('tok', '9', image, fetchFn);
+  await getCommunity('../9', undefined, fetchFn);
+  await getCommunities(undefined, 24, fetchFn);
+  await getMyCommunities('tok', fetchFn);
+  expect(
+    fetchFn.mock.calls.map(([url, init]) => [
+      init.method,
+      url.replace('http://localhost:3000', ''),
+    ]),
+  ).toEqual([
+    ['PUT', '/communities/9/image'],
+    ['GET', '/communities/..%2F9'],
+    ['GET', '/communities?offset=24'],
+    ['GET', '/me/communities'],
+  ]);
+  expect(fetchFn.mock.calls[0][1].headers).toEqual({
+    'Content-Type': 'image/png',
+    Authorization: 'Bearer tok',
+  });
+  expect(fetchFn.mock.calls[1][1].headers).toEqual({});
+});
+
+test('test_errors', async () => {
+  const taken = jest.fn().mockResolvedValue(
+    response(409, {
+      error: 'x',
+      errors: { name: 'Ya existe una comunidad con ese nombre. Elige otro.' },
+    }),
+  );
+  await expect(
+    createCommunity('tok', { name: 'a', description: 'b', rules: '', access: 'public' }, taken),
+  ).resolves.toEqual({
+    ok: false,
+    errors: { name: 'Ya existe una comunidad con ese nombre. Elige otro.' },
+    needsLogin: false,
+    notFound: false,
+  });
+  const missing = jest
+    .fn()
+    .mockResolvedValue(response(404, { error: 'Esta comunidad no existe.' }));
+  await expect(getCommunity('9', undefined, missing)).resolves.toMatchObject({ notFound: true });
+  const offline = jest.fn().mockRejectedValue(new Error('offline'));
+  await expect(getMyCommunities('tok', offline)).resolves.toMatchObject({ ok: false });
+});

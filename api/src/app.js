@@ -7,6 +7,8 @@ const { createAccountRepository } = require('./account/account-repository');
 const { createAccountService } = require('./account/account-service');
 const { createBoardRepository } = require('./boards/board-repository');
 const { createBoardService } = require('./boards/board-service');
+const { createCommunityRepository } = require('./communities/community-repository');
+const { createCommunityService } = require('./communities/community-service');
 const { createAuthService } = require('./auth/auth-service');
 const { createCredentialsRepository } = require('./auth/credentials-repository');
 const { createLoginService } = require('./auth/login-service');
@@ -18,6 +20,7 @@ const { ApiError } = require('./errors');
 const { createAccountRouter } = require('./routes/account');
 const { createAuthRouter, createSessionRouter } = require('./routes/auth');
 const { createBoardRouter } = require('./routes/boards');
+const { createCommunityRouter } = require('./routes/communities');
 const { createCatalogRouter } = require('./routes/catalog');
 const { createFavoriteRouter } = require('./routes/favorites');
 const { createBlockRouter } = require('./routes/blocks');
@@ -82,6 +85,7 @@ function createDefaultServices(db) {
     blockService: createBlockService({ blocks: createBlockRepository(db.pool), profiles }),
     privacyService: createPrivacyService({ privacy: createPrivacyRepository(db.pool) }),
     reportService: createReportService({ reports: createReportRepository(db.pool) }),
+    communityService: createCommunityService({ communities: createCommunityRepository(db.pool) }),
     ratingService: createRatingService({ ratings, catalog }),
     reviewService: createReviewService({ reviews, catalog }),
     searchService: createSearchService({ searchRepository: createSearchRepository(db.pool) }),
@@ -134,6 +138,7 @@ function createApp({
   ratingChangesLimit,
   favoriteChangesLimit,
   reportLimit,
+  communityChangesLimit,
   profileChangesLimit,
   boardChangesLimit,
 }) {
@@ -156,7 +161,17 @@ function createApp({
     createAuthRouter(services.authService, services.loginService),
   );
   app.use(
-    ['/albums', '/songs', '/artists', '/search', '/me', '/users', '/boards', '/reviews'],
+    [
+      '/albums',
+      '/songs',
+      '/artists',
+      '/search',
+      '/me',
+      '/users',
+      '/boards',
+      '/reviews',
+      '/communities',
+    ],
     createLimiter(readRateLimit, 'Demasiadas peticiones. Espera un momento y vuelve a probar.'),
     optionalViewer(services.resolveViewer ?? visitorOnly),
   );
@@ -170,6 +185,7 @@ function createApp({
   app.use(createBlockRouter(services.blockService, blockChangesLimit));
   app.use(createPrivacyRouter(services.privacyService, privacyChangesLimit));
   app.use(createReportRouter(services.reportService, reportLimit));
+  app.use(createCommunityRouter(services.communityService, communityChangesLimit));
   app.use(createAccountRouter(services.accountService, profileChangesLimit));
   app.use(createBoardRouter(services.boardService, boardChangesLimit));
   app.use('/search', createSearchRouter(services.searchService));

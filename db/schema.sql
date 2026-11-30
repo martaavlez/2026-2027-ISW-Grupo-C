@@ -293,11 +293,17 @@ CREATE TABLE communities (
     id           BIGSERIAL PRIMARY KEY,
     name         CITEXT NOT NULL UNIQUE CHECK (length(name) <= 80),     -- RN-16
     description  VARCHAR(500) NOT NULL,
-    image_url    TEXT,
+    image_url    TEXT,                                                  -- dirección de la imagen (la subida se sirve desde la API)
+    image_data   BYTEA,                                                 -- HU-14: imagen subida (JPEG, PNG o WebP, 1 MB como máximo)
+    image_type   VARCHAR(10),
     rules        VARCHAR(2000),
     access       community_access NOT NULL,
     creator_id   BIGINT REFERENCES users(id) ON DELETE SET NULL,
-    created_at   TIMESTAMPTZ NOT NULL DEFAULT now()
+    created_at   TIMESTAMPTZ NOT NULL DEFAULT now(),
+    CONSTRAINT communities_image_check CHECK (
+      (image_data IS NULL AND image_type IS NULL)
+      OR (image_type IN ('image/jpeg', 'image/png', 'image/webp') AND octet_length(image_data) <= 1048576)
+    )
 );
 
 -- RI-21: relación usuario–comunidad con su rol y la fecha de entrada
