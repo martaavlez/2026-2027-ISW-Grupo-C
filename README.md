@@ -147,7 +147,8 @@ Cada carpeta tiene un `.env.example` con las variables necesarias. Copia el arch
 | --- | --- | --- |
 | `PORT` | `api/` | Puerto de la API (por defecto 3000) |
 | `DATABASE_URL` | `api/` | Conexión con PostgreSQL |
-| `CORS_ORIGIN` | `api/` | Dirección de la web que puede llamar a la API. En producción es obligatoria y no puede ser `*` |
+| `CORS_ORIGIN` | `api/` | Dirección de la web que puede llamar a la API. En producción es obligatoria y no puede ser `*`. Si hay varias, separadas por comas |
+| `TRUST_PROXY` | `api/` | Servidores intermedios delante de la API: 0 en local, 1 publicada en Render o Vercel |
 | `JWT_SECRET` | `api/` | Clave con la que se firman los tokens de sesión. En producción es obligatoria y de al menos 32 caracteres |
 | `AUTH_RATE_LIMIT` | `api/` | Intentos permitidos por IP cada 15 minutos en las rutas de autenticación (por defecto 20) |
 | `READ_RATE_LIMIT` | `api/` | Peticiones por IP y minuto a las fichas del catálogo (por defecto 120) |
@@ -159,6 +160,22 @@ Cada carpeta tiene un `.env.example` con las variables necesarias. Copia el arch
 | `IMPORT_ARTIST_IMAGES_PER_RUN` | `api/` | Artistas a los que se busca foto después de cada importación diaria (por defecto 200) |
 | `MUSICBRAINZ_USER_AGENT` | `api/` | Nombre y contacto con los que Repeat se identifica ante MusicBrainz |
 | `EXPO_PUBLIC_API_URL` | `app/` | Dirección de la API que usa la aplicación |
+
+## Despliegue (MVP)
+
+La versión publicada usa tres servicios gratuitos:
+
+| Parte | Servicio | Configuración |
+| --- | --- | --- |
+| Base de datos | [Neon](https://neon.tech) (PostgreSQL) | Se carga con una copia de la base de datos local (`pg_dump` y `pg_restore`) |
+| API | [Render](https://render.com) (Web Service) | Carpeta `api`, `npm ci` y `npm start`; comprobación de salud en `/health` |
+| Aplicación web | [Vercel](https://vercel.com) | Carpeta `app`; la configuración está en `app/vercel.json` |
+
+Variables de la API en Render: `NODE_ENV=production`, `DATABASE_URL` (la de Neon, con `sslmode=require`), `JWT_SECRET` (al menos 32 caracteres), `CORS_ORIGIN` (la dirección de la web en Vercel) y `TRUST_PROXY=1`. La importación diaria queda desactivada (`IMPORT_ENABLED=false`).
+
+Variable de la web en Vercel: `EXPO_PUBLIC_API_URL`, con la dirección de la API en Render. Se lee al construir, así que si cambia hay que volver a desplegar.
+
+El plan gratuito de Render duerme la API tras 15 minutos sin uso: la primera petición tarda unos 30 a 60 segundos en despertarla.
 
 ## Forma de trabajo
 
