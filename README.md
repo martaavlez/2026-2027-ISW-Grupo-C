@@ -147,7 +147,7 @@ Cada carpeta tiene un `.env.example` con las variables necesarias. Copia el arch
 | --- | --- | --- |
 | `PORT` | `api/` | Puerto de la API (por defecto 3000) |
 | `DATABASE_URL` | `api/` | Conexión con PostgreSQL |
-| `CORS_ORIGIN` | `api/` | Dirección de la web que puede llamar a la API |
+| `CORS_ORIGIN` | `api/` | Dirección de la web que puede llamar a la API. En producción es obligatoria y no puede ser `*` |
 | `JWT_SECRET` | `api/` | Clave con la que se firman los tokens de sesión. En producción es obligatoria y de al menos 32 caracteres |
 | `AUTH_RATE_LIMIT` | `api/` | Intentos permitidos por IP cada 15 minutos en las rutas de autenticación (por defecto 20) |
 | `READ_RATE_LIMIT` | `api/` | Peticiones por IP y minuto a las fichas del catálogo (por defecto 120) |

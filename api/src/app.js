@@ -127,6 +127,8 @@ function createApp({
   followChangesLimit,
   blockChangesLimit,
   privacyChangesLimit,
+  ratingChangesLimit,
+  favoriteChangesLimit,
   profileChangesLimit,
   boardChangesLimit,
 }) {
@@ -154,8 +156,8 @@ function createApp({
     optionalViewer(services.resolveViewer ?? visitorOnly),
   );
   app.use(createCatalogRouter(services.catalogService));
-  app.use(createRatingRouter(services.ratingService));
-  app.use(createFavoriteRouter(services.favoriteService));
+  app.use(createRatingRouter(services.ratingService, ratingChangesLimit));
+  app.use(createFavoriteRouter(services.favoriteService, favoriteChangesLimit));
   app.use(createProfileRouter(services.profileService));
   app.use(createReviewRouter(services.reviewService, reviewPublishLimit));
   app.use(createFriendRouter(services.friendService, friendChangesLimit));
