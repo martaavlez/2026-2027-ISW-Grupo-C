@@ -36,13 +36,11 @@ test('test_PA_35_01_block_asksFirst_thenBlocks', async () => {
 });
 
 test('test_block_canBeCancelled_andErrorsAreShown', async () => {
-  jest
-    .mocked(blockUser)
-    .mockResolvedValue({
-      ok: false,
-      error: 'Has hecho muchos cambios seguidos.',
-      needsLogin: false,
-    });
+  jest.mocked(blockUser).mockResolvedValue({
+    ok: false,
+    error: 'Has hecho muchos cambios seguidos.',
+    needsLogin: false,
+  });
   await render(
     <BlockButton username="bea" token="tok" onBlocked={jest.fn()} onExpired={jest.fn()} />,
   );
