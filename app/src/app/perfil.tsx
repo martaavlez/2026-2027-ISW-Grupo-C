@@ -3,6 +3,7 @@
 // Las listas largas salen por partes, con «Ver más».
 // HU-58 y HU-42 · En la carpeta Amigos respondes las solicitudes y eliminas amistades.
 // HU-45 · «Editar perfil» cambia la foto, el nombre y la biografía. HU-17 · «Cerrar sesión».
+// HU-43 · «Privacidad»: el nivel por defecto de lo que publiques y quién ve tus favoritos.
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -12,6 +13,7 @@ import { BlockedList } from '../components/BlockedList';
 import { FollowingList } from '../components/FollowingList';
 import { FriendsFolder } from '../components/FriendsFolder';
 import { useIsDesktop } from '../components/ItemPage';
+import { PrivacySettingsPanel } from '../components/PrivacySettingsPanel';
 import { ProfileEditor } from '../components/ProfileEditor';
 import { folderFrom, ProfileView } from '../components/ProfileView';
 import { TopBar } from '../components/TopBar';
@@ -42,7 +44,10 @@ export default function ProfileScreen() {
   // Al aceptar o eliminar una amistad cambia el número de amigos: se vuelve a pedir el perfil.
   const [version, setVersion] = useState(0);
   const refresh = useCallback(() => setVersion((value) => value + 1), []);
-  const [editing, setEditing] = useState(false);
+  // Panel abierto bajo tu información: editar el perfil (HU-45) o la privacidad (HU-43).
+  const [panel, setPanel] = useState<'none' | 'edit' | 'privacy'>('none');
+  const editing = panel === 'edit';
+  const setEditing = (open: boolean) => setPanel(open ? 'edit' : 'none');
 
   // HU-17 · PA-17-01: se borra la sesión del navegador y se vuelve como visitante.
   const logOut = useCallback(() => {
@@ -100,7 +105,14 @@ export default function ProfileScreen() {
             loadFavorites={loadFavorites}
             onExpired={onExpired}
             actions={
-              editing ? (
+              panel === 'privacy' ? (
+                <PrivacySettingsPanel
+                  token={token}
+                  onClose={() => setPanel('none')}
+                  onExpired={onExpired}
+                  onChanged={refresh}
+                />
+              ) : editing ? (
                 <ProfileEditor
                   user={state.profile.user}
                   token={token}
@@ -119,6 +131,11 @@ export default function ProfileScreen() {
                     label="✎ Editar perfil"
                     variant="secondary"
                     onPress={() => setEditing(true)}
+                  />
+                  <Button
+                    label="Privacidad"
+                    variant="secondary"
+                    onPress={() => setPanel('privacy')}
                   />
                   <Button label="Cerrar sesión" variant="secondary" onPress={logOut} />
                 </View>
