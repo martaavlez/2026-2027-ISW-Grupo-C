@@ -3,7 +3,9 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatCount, relativeTime, stars } from '../features/catalog/format';
 import type { Review } from '../services/api';
+import { getSession } from '../services/session';
 import { fonts, useColors } from '../theme';
+import { ReportReview } from './ReportReview';
 
 // Colores pastel de los avatares del diseño; el texto va siempre oscuro para que se lea.
 const AVATAR_COLORS = ['#CFC4F0', '#C9D8BE', '#F2E3A8', '#F9D7E6', '#BFDDE6'];
@@ -31,6 +33,7 @@ type Props = {
 export function ReviewList({ reviews, total, loadingMore, loadMoreError, onLoadMore, now }: Props) {
   const colors = useColors();
   const ink = { color: colors.ink };
+  const me = getSession()?.user.username;
 
   return (
     <View>
@@ -82,6 +85,10 @@ export function ReviewList({ reviews, total, loadingMore, loadMoreError, onLoadM
             ) : (
               <Text style={[styles.mono, styles.quick, ink]}>VALORACIÓN RÁPIDA, SIN TEXTO</Text>
             )}
+            {/* HU-36 · Las reseñas con texto de otras personas se pueden denunciar. */}
+            {review.body && review.username !== me ? (
+              <ReportReview reviewId={review.id} username={review.username} />
+            ) : null}
           </View>
         </View>
       ))}

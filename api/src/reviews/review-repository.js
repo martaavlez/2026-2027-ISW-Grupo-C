@@ -192,4 +192,4 @@ function createReviewRepository(pool) {
   return { findVisible, publish, edit, remove };
 }
 
-module.exports = { createReviewRepository };
+module.exports = { VISIBLE_TO_VIEWER, createReviewRepository };
