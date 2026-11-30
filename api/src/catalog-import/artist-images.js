@@ -4,7 +4,9 @@
 const { MBID_PATTERN } = require('./catalog-repository');
 
 const WIKIDATA_URL = /^https:\/\/www\.wikidata\.org\/wiki\/(Q[1-9][0-9]{0,11})$/;
-const COMMONS_UPLOAD = 'https://upload.wikimedia.org/';
+// Commons sirve las fotos desde upload.wikimedia.org y, desde finales de 2026, las miniaturas
+// también desde thumb.wikimedia.org (con parámetros utm_… al final, que se quitan).
+const COMMONS_IMAGE_HOSTS = new Set(['upload.wikimedia.org', 'thumb.wikimedia.org']);
 const MAX_CREDIT_LENGTH = 300;
 
 const ENTITIES = { amp: '&', lt: '<', gt: '>', quot: '"', '#39': "'", apos: "'", nbsp: ' ' };
@@ -33,9 +35,27 @@ function toCredit(author, license) {
   return credit.length > MAX_CREDIT_LENGTH ? `${credit.slice(0, MAX_CREDIT_LENGTH - 1)}…` : credit;
 }
 
+function parseUrl(url) {
+  if (typeof url !== 'string' || /\s/.test(url)) return null;
+  try {
+    return new URL(url);
+  } catch {
+    return null;
+  }
+}
+
 /** Solo se aceptan miniaturas https servidas por Wikimedia. */
 function isCommonsUpload(url) {
-  return typeof url === 'string' && url.startsWith(COMMONS_UPLOAD) && !/\s/.test(url);
+  const parsed = parseUrl(url);
+  return parsed?.protocol === 'https:' && COMMONS_IMAGE_HOSTS.has(parsed.hostname);
+}
+
+/** La dirección de la foto sin los parámetros de seguimiento (utm_…) que añade Commons. */
+function withoutQuery(url) {
+  const parsed = new URL(url);
+  parsed.search = '';
+  parsed.hash = '';
+  return parsed.toString();
 }
 
 function createArtistImageFinder({ musicBrainz, wikimedia }) {
@@ -49,7 +69,7 @@ function createArtistImageFinder({ musicBrainz, wikimedia }) {
     if (!fileName) return null;
     const info = await wikimedia.getImageInfo(fileName);
     if (!info || !isCommonsUpload(info.url)) return null;
-    return { imageUrl: info.url, credit: toCredit(info.author, info.license) };
+    return { imageUrl: withoutQuery(info.url), credit: toCredit(info.author, info.license) };
   }
 
   return { findImage };

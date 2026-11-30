@@ -44,6 +44,23 @@ test('test_findImage_followsMusicBrainzWikidataAndCommons', async () => {
   expect(wikimedia.getImageInfo).toHaveBeenCalledWith('Foto.jpg');
 });
 
+test('test_findImage_withNewThumbnailHost_acceptsItWithoutTrackingParams', async () => {
+  const thumb =
+    'https://thumb.wikimedia.org/wikipedia/commons/thumb/e/ec/Queen_%281975%29.jpg/500px-Queen_%281975%29.jpg';
+  const { finder } = finderWith({
+    info: {
+      url: `${thumb}?utm_source=commons.wikimedia.org&utm_campaign=imageinfo&utm_content=thumbnail`,
+      author: 'Koh Hasebe',
+      license: 'Public domain',
+    },
+  });
+
+  await expect(finder.findImage('0383dadf-2a4e-4d10-a46a-e9e041da8eb3')).resolves.toEqual({
+    imageUrl: thumb,
+    credit: 'Koh Hasebe · Public domain · Wikimedia Commons',
+  });
+});
+
 test('test_findImage_withoutWikidataLink_returnsNullWithoutAskingWikimedia', async () => {
   const { finder, wikimedia } = finderWith({ relations: [] });
   await expect(finder.findImage('4a8a2c9e-1f0b-4d2e-9c3a-7b5e6d4f3a21')).resolves.toBeNull();
@@ -90,7 +107,11 @@ test('test_toCredit_isPlainTextAndLimitedTo300', () => {
 
 test('test_isCommonsUpload', () => {
   expect(isCommonsUpload(THUMB)).toBe(true);
+  expect(isCommonsUpload('https://thumb.wikimedia.org/wikipedia/commons/thumb/x.jpg')).toBe(true);
   expect(isCommonsUpload('https://upload.wikimedia.org.evil.test/x.jpg')).toBe(false);
+  expect(isCommonsUpload('https://thumb.wikimedia.org.evil.test/x.jpg')).toBe(false);
+  expect(isCommonsUpload('https://evil.test/?https://upload.wikimedia.org/x.jpg')).toBe(false);
+  expect(isCommonsUpload('no es una dirección')).toBe(false);
   expect(isCommonsUpload('javascript:alert(1)')).toBe(false);
   expect(isCommonsUpload(null)).toBe(false);
 });
