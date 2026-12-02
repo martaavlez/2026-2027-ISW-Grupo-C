@@ -1,4 +1,5 @@
-// Pruebas de aceptación de la HU-45 (editar mi perfil) contra una base de datos PostgreSQL real.
+// Pruebas de aceptación de la HU-45 (editar mi perfil) y de la HU-60 (elegir mi compañero) contra
+// una base de datos PostgreSQL real.
 const request = require('supertest');
 
 const config = require('../../src/config');
@@ -46,6 +47,37 @@ describeIfDatabase('HU-45 · Editar mi perfil (integración)', () => {
   afterAll(async () => {
     await cleanUp();
     await db.pool.end();
+  });
+
+  test('test_PA_60_01_companion_isSaved_andOthersSeeItInTheProfile', async () => {
+    expect((await as(request(app).get('/me/profile'), ids.ana)).body.user.companion).toBe('cascos');
+
+    const response = await as(
+      request(app).put('/me/companion').send({ companion: 'disco' }),
+      ids.ana,
+    );
+
+    expect(response.status).toBe(200);
+    expect(response.body).toEqual({ companion: 'disco' });
+    expect((await as(request(app).get('/me/profile'), ids.ana)).body.user.companion).toBe('disco');
+    // Los demás, aunque no tengan sesión, lo ven en su perfil.
+    expect((await request(app).get('/users/hu45_ana/profile')).body.user.companion).toBe('disco');
+
+    await as(request(app).put('/me/companion').send({ companion: 'none' }), ids.ana);
+    expect((await request(app).get('/users/hu45_ana/profile')).body.user.companion).toBe('none');
+  });
+
+  test('test_security_companion_onlyFromTheList_andWithSession', async () => {
+    const bad = await as(
+      request(app).put('/me/companion').send({ companion: "disco'; DROP TABLE users; --" }),
+      ids.ana,
+    );
+    expect(bad.status).toBe(400);
+    expect((await request(app).put('/me/companion').send({ companion: 'hola' })).status).toBe(401);
+    // La base de datos tampoco acepta un valor fuera de la lista.
+    await expect(
+      db.pool.query("UPDATE users SET companion = 'dragon' WHERE id = $1", [ids.ana]),
+    ).rejects.toThrow(/users_companion_check/);
   });
 
   test('test_PA_45_01_nameAndBio_updateTheProfile', async () => {

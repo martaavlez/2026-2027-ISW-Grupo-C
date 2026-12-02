@@ -45,3 +45,17 @@ test('test_profileChanges_haveASpamLimit', async () => {
 
   expect(response.status).toBe(429);
 });
+
+test('test_HU_60_putCompanion_usesViewerFromToken_andIsLimited', async () => {
+  const updateCompanion = jest.fn().mockResolvedValue({ companion: 'disco' });
+  const app = appWith({ updateCompanion }, 1);
+
+  const response = await request(app)
+    .put('/me/companion')
+    .set('Authorization', 'Bearer t')
+    .send({ companion: 'disco', userId: '1' });
+
+  expect(response.body).toEqual({ companion: 'disco' });
+  expect(updateCompanion).toHaveBeenCalledWith('7', { companion: 'disco', userId: '1' });
+  expect((await request(app).put('/me/companion').send({ companion: 'hola' })).status).toBe(429);
+});

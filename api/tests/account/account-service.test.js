@@ -5,6 +5,7 @@ const {
   parseProfile,
   detectImageType,
   MESSAGES,
+  COMPANIONS,
 } = require('../../src/account/account-service');
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a, 0, 0, 0, 0, 1]);
@@ -17,6 +18,7 @@ function serviceWith(overrides = {}) {
     savePhoto: jest.fn().mockResolvedValue('/users/lucia/photo?v=1'),
     removePhoto: jest.fn().mockResolvedValue(true),
     findPhoto: jest.fn().mockResolvedValue({ data: PNG, type: 'image/png' }),
+    updateCompanion: jest.fn(async (_userId, companion) => companion),
     ...overrides,
   };
   return { service: createAccountService({ accounts }), accounts };
@@ -106,4 +108,39 @@ test('test_getPhoto_badUsernameOrNoPhoto_isNotFound', async () => {
   await expect(service.getPhoto('../etc')).rejects.toThrow(NotFoundError);
   expect(accounts.findPhoto).not.toHaveBeenCalled();
   await expect(service.getPhoto('lucia')).rejects.toThrow(NotFoundError);
+});
+
+describe('HU-60 · Elegir mi compañero', () => {
+  test('test_PA_60_01_anyCompanionOfTheList_orNone_isSaved', async () => {
+    const { service, accounts } = serviceWith();
+    expect(COMPANIONS).toEqual(['hola', 'cascos', 'fiesta', 'patinando', 'disco', 'none']);
+    for (const companion of COMPANIONS) {
+      await expect(service.updateCompanion('7', { companion, userId: '1' })).resolves.toEqual({
+        companion,
+      });
+    }
+    expect(accounts.updateCompanion).toHaveBeenLastCalledWith('7', 'none');
+  });
+
+  test.each([[{ companion: 'dragon' }], [{ companion: ['hola'] }], [{}], [null]])(
+    'test_security_companionNotInTheList_isRejected %#',
+    async (body) => {
+      const { service, accounts } = serviceWith();
+      await expect(service.updateCompanion('7', body)).rejects.toMatchObject({
+        status: 400,
+        errors: { companion: 'Elige uno de los compañeros de la lista.' },
+      });
+      expect(accounts.updateCompanion).not.toHaveBeenCalled();
+    },
+  );
+
+  test('test_companion_withoutSessionOrInactiveAccount_needsLogin', async () => {
+    await expect(
+      serviceWith().service.updateCompanion(null, { companion: 'hola' }),
+    ).rejects.toBeInstanceOf(UnauthorizedError);
+    const gone = serviceWith({ updateCompanion: jest.fn().mockResolvedValue(null) });
+    await expect(gone.service.updateCompanion('7', { companion: 'hola' })).rejects.toBeInstanceOf(
+      UnauthorizedError,
+    );
+  });
 });

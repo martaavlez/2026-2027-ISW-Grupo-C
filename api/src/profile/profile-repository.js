@@ -6,12 +6,12 @@
 const ALL_LEVELS = ['public', 'friends', 'private'];
 
 const USER = `
-  SELECT id::text AS id, name, username, bio, photo_url AS "photoUrl"
+  SELECT id::text AS id, name, username, bio, photo_url AS "photoUrl", companion
     FROM users WHERE id = $1 AND status = 'active'`;
 
 // HU-24 · Solo cuentas activas de usuarios: las de administración no se muestran (como en la búsqueda).
 const BY_USERNAME = `
-  SELECT id::text AS id, name, username, bio, photo_url AS "photoUrl"
+  SELECT id::text AS id, name, username, bio, photo_url AS "photoUrl", companion
     FROM users WHERE lower(username) = lower($1) AND status = 'active' AND role = 'user'`;
 
 // Si son amigos, si quien mira ($1) le sigue (HU-10) y si alguno de los dos ha bloqueado al

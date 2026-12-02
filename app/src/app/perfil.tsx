@@ -4,12 +4,14 @@
 // HU-58 y HU-42 · En la carpeta Amigos respondes las solicitudes y eliminas amistades.
 // HU-45 · «Editar perfil» cambia la foto, el nombre y la biografía. HU-17 · «Cerrar sesión».
 // HU-43 · «Privacidad»: el nivel por defecto de lo que publiques y quién ve tus favoritos.
+// HU-60 · Al pulsar el gusanillo eliges tu compañero.
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../components/Button';
 import { BlockedList } from '../components/BlockedList';
+import { CompanionPicker } from '../components/CompanionPicker';
 import { FollowedBoards } from '../components/FollowedBoards';
 import { FollowingList } from '../components/FollowingList';
 import { FriendsFolder } from '../components/FriendsFolder';
@@ -18,6 +20,7 @@ import { PrivacySettingsPanel } from '../components/PrivacySettingsPanel';
 import { ProfileEditor } from '../components/ProfileEditor';
 import { folderFrom, ProfileView } from '../components/ProfileView';
 import { TopBar } from '../components/TopBar';
+import { companionFrom } from '../components/worms';
 import {
   getMyFavorites,
   getMyProfile,
@@ -49,6 +52,7 @@ export default function ProfileScreen() {
   const [panel, setPanel] = useState<'none' | 'edit' | 'privacy'>('none');
   const editing = panel === 'edit';
   const setEditing = (open: boolean) => setPanel(open ? 'edit' : 'none');
+  const [choosingCompanion, setChoosingCompanion] = useState(false);
 
   // HU-17 · PA-17-01: se borra la sesión del navegador y se vuelve como visitante.
   const logOut = useCallback(() => {
@@ -142,6 +146,7 @@ export default function ProfileScreen() {
                 </View>
               )
             }
+            onCompanionPress={() => setChoosingCompanion(true)}
             followedBoards={<FollowedBoards token={token} onExpired={onExpired} />}
             friendsFolder={
               <View style={styles.people}>
@@ -150,6 +155,21 @@ export default function ProfileScreen() {
                 <BlockedList token={token} onExpired={onExpired} onChanged={refresh} />
               </View>
             }
+          />
+        ) : null}
+        {state.status === 'ready' && choosingCompanion ? (
+          <CompanionPicker
+            current={companionFrom(state.profile.user.companion)}
+            token={token}
+            onClose={() => setChoosingCompanion(false)}
+            onExpired={onExpired}
+            onSaved={(companion) => {
+              setChoosingCompanion(false);
+              setState({
+                status: 'ready',
+                profile: { ...state.profile, user: { ...state.profile.user, companion } },
+              });
+            }}
           />
         ) : null}
       </ScrollView>

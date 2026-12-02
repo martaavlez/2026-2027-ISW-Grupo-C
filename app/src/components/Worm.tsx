@@ -17,7 +17,7 @@ export function Worm({ pose, width }: { pose: WormPose; width: number }) {
     .replaceAll('{BODY}', colors.wormBody)
     .replaceAll('{ACCENT}', colors.accent);
   return (
-    <View aria-hidden>
+    <View aria-hidden testID={`gusanillo-${pose}`}>
       <SvgXml xml={xml} width={width} height={(width * 170) / 220} />
     </View>
   );

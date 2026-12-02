@@ -37,6 +37,8 @@ jest.mock('../services/api', () => ({
   respondFriendRequest: jest.fn(),
   removeFriend: jest.fn(),
 }));
+// El gusanillo es decoración (oculto a lectores de pantalla): hay que buscarlo incluyendo lo oculto.
+const HIDDEN = { includeHiddenElements: true };
 jest.mock('react-native-svg', () => ({ SvgXml: () => null }));
 
 const session = {
@@ -89,6 +91,28 @@ test('test_PA_24_01_showsInfoAndWhatICanSee', async () => {
   // Sus favoritos no son visibles: ni cuántos tiene.
   expect(screen.getByText('FAVORITOS')).toBeTruthy();
   expect(screen.queryByText('✓ SOIS AMIGOS')).toBeNull();
+});
+
+test('test_PA_60_02_othersSeeTheCompanionTheyChose_butCannotChangeIt', async () => {
+  saveSession(session);
+  jest.mocked(getUserProfile).mockResolvedValue({
+    ok: true,
+    data: { ...nora, user: { ...nora.user, companion: 'disco' } },
+  });
+  const { unmount } = await render(<UserProfileScreen />);
+
+  expect(await screen.findByTestId('gusanillo-disco', HIDDEN)).toBeTruthy();
+  expect(screen.queryByLabelText('Cambiar mi compañero')).toBeNull();
+  await unmount();
+
+  jest.mocked(getUserProfile).mockResolvedValue({
+    ok: true,
+    data: { ...nora, user: { ...nora.user, companion: 'none' } },
+  });
+  await render(<UserProfileScreen />);
+  expect(await screen.findByText('@NORA.ECO')).toBeTruthy();
+  expect(screen.queryByTestId(/gusanillo-/, HIDDEN)).toBeNull();
+  expect(screen.queryByText('+ COMPAÑERO')).toBeNull();
 });
 
 test('test_favoritesHidden_saysSo', async () => {

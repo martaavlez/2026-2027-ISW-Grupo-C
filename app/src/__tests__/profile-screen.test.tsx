@@ -17,6 +17,7 @@ import {
 } from '../services/api';
 import { pickPhoto } from '../features/profile/pickPhoto';
 import { getFollowedBoards } from '../services/board-follows-api';
+import { updateCompanion } from '../services/companion-api';
 import { clearSession, getSession, saveSession } from '../services/session';
 
 const mockRouter = { replace: jest.fn(), setParams: jest.fn() };
@@ -52,7 +53,10 @@ jest.mock('../services/board-follows-api', () => ({
     data: { total: 0, items: [], offset: 0, pageSize: 24 },
   }),
 }));
+jest.mock('../services/companion-api', () => ({ updateCompanion: jest.fn() }));
 jest.mock('../features/profile/pickPhoto', () => ({ pickPhoto: jest.fn() }));
+// El gusanillo es decoración (oculto a lectores de pantalla): hay que buscarlo incluyendo lo oculto.
+const HIDDEN = { includeHiddenElements: true };
 jest.mock('react-native-svg', () => ({ SvgXml: () => null }));
 
 const session = {
@@ -327,6 +331,87 @@ test('test_PA_27_01_withoutFollowedBoards_explainsIt_andErrorsAreShown', async (
     .mockResolvedValueOnce({ ok: false, error: 'Sin conexión.', needsLogin: false });
   await render(<ProfileScreen />);
   expect(await screen.findByText('Sin conexión.')).toBeTruthy();
+});
+
+describe('HU-60 · Elegir mi compañero', () => {
+  test('test_PA_60_01_tapTheWorm_chooseAnother_andItIsSaved', async () => {
+    saveSession(session);
+    jest.mocked(getMyProfile).mockResolvedValue({ ok: true, data: profile });
+    jest.mocked(updateCompanion).mockResolvedValue({ ok: true, data: { companion: 'fiesta' } });
+    await render(<ProfileScreen />);
+
+    // Sin elegir todavía, el de siempre: con cascos.
+    expect(await screen.findByTestId('gusanillo-cascos', HIDDEN)).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Cambiar mi compañero'));
+
+    expect(screen.getByText('TU COMPAÑERO')).toBeTruthy();
+    expect(screen.getByRole('radio', { name: 'Con cascos' }).props.accessibilityState.checked).toBe(
+      true,
+    );
+    await fireEvent.press(screen.getByRole('radio', { name: 'De fiesta' }));
+    await fireEvent.press(screen.getByText('Guardar'));
+
+    expect(updateCompanion).toHaveBeenCalledWith('tok', 'fiesta');
+    expect(await screen.findByTestId('gusanillo-fiesta', HIDDEN)).toBeTruthy();
+    expect(screen.queryByText('TU COMPAÑERO')).toBeNull();
+  });
+
+  test('test_PA_60_01_withoutCompanion_leavesASpotToChooseOne', async () => {
+    saveSession(session);
+    jest.mocked(getMyProfile).mockResolvedValue({
+      ok: true,
+      data: { ...profile, user: { ...profile.user, companion: 'none' } },
+    });
+    await render(<ProfileScreen />);
+
+    expect(await screen.findByText('+ COMPAÑERO')).toBeTruthy();
+    expect(screen.queryByTestId(/gusanillo-/, HIDDEN)).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Cambiar mi compañero'));
+    expect(
+      screen.getByRole('radio', { name: 'Sin compañero' }).props.accessibilityState.checked,
+    ).toBe(true);
+  });
+
+  test('test_cancelOrSameChoice_doesNotSave', async () => {
+    saveSession(session);
+    jest.mocked(getMyProfile).mockResolvedValue({ ok: true, data: profile });
+    await render(<ProfileScreen />);
+
+    await fireEvent.press(await screen.findByLabelText('Cambiar mi compañero'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Patinando' }));
+    await fireEvent.press(screen.getByText('Cancelar'));
+    expect(screen.queryByText('TU COMPAÑERO')).toBeNull();
+    expect(screen.getByTestId('gusanillo-cascos', HIDDEN)).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText('Cambiar mi compañero'));
+    await fireEvent.press(screen.getByText('Guardar'));
+    expect(screen.queryByText('TU COMPAÑERO')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Cambiar mi compañero'));
+    await fireEvent.press(screen.getByLabelText('Cerrar'));
+    expect(screen.queryByText('TU COMPAÑERO')).toBeNull();
+    expect(updateCompanion).not.toHaveBeenCalled();
+  });
+
+  test('test_saveFails_showsWhy_andExpiredSessionGoesToLogin', async () => {
+    saveSession(session);
+    jest.mocked(getMyProfile).mockResolvedValue({ ok: true, data: profile });
+    jest
+      .mocked(updateCompanion)
+      .mockResolvedValueOnce({ ok: false, error: 'Sin conexión.', needsLogin: false })
+      .mockResolvedValueOnce({ ok: false, error: 'x', needsLogin: true });
+    await render(<ProfileScreen />);
+
+    await fireEvent.press(await screen.findByLabelText('Cambiar mi compañero'));
+    await fireEvent.press(screen.getByRole('radio', { name: 'Hola' }));
+    await fireEvent.press(screen.getByText('Guardar'));
+    expect(await screen.findByText('Sin conexión.')).toBeTruthy();
+
+    await fireEvent.press(screen.getByText('Guardar'));
+    expect(mockRouter.replace).toHaveBeenCalledWith({
+      pathname: '/acceso',
+      params: { aviso: 'caducada' },
+    });
+  });
 });
 
 test('test_emptyFolders_explainWhatToDo', async () => {
