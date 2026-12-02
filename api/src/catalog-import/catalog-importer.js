@@ -153,12 +153,14 @@ function createCatalogImporter({
   /**
    * Importa toda la discografía (álbumes, EP y singles) de un artista por su MBID, y busca su foto.
    * Es una importación a mano: no cuenta como importación diaria (no se guarda en import_runs).
+   * Los discos que ya están en el catálogo se saltan sin pedirlos otra vez a MusicBrainz, así que,
+   * si se corta a medias, al relanzarla sigue por donde se quedó.
    */
   async function importArtist(artistId) {
     if (!MBID_PATTERN.test(artistId ?? '')) {
       throw new Error('El identificador del artista no es un MBID de MusicBrainz');
     }
-    const totals = { added: 0, updated: 0, skipped: 0 };
+    const totals = { added: 0, updated: 0, skipped: 0, alreadyThere: 0 };
     try {
       let fetched = 0;
       while (fetched < MAX_RELEASE_GROUPS_PER_ARTIST) {
@@ -167,8 +169,15 @@ function createCatalogImporter({
           limit: PAGE_SIZE_LIMIT,
           offset: fetched,
         });
+        const existing = await repository.findExistingAlbumExternalIds(
+          page.releaseGroups.map((releaseGroup) => releaseGroup.id),
+        );
         for (const releaseGroup of page.releaseGroups) {
-          await importReleaseGroup(releaseGroup, { name: genreOf(releaseGroup) }, totals);
+          if (existing.has(releaseGroup.id)) {
+            totals.alreadyThere += 1;
+          } else {
+            await importReleaseGroup(releaseGroup, { name: genreOf(releaseGroup) }, totals);
+          }
         }
         fetched += page.releaseGroups.length;
         if (page.releaseGroups.length < PAGE_SIZE_LIMIT || fetched >= page.total) break;

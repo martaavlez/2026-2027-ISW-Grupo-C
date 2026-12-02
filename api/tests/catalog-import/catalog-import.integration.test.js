@@ -101,6 +101,20 @@ describeIfDatabase('HU-20 · Importar el catálogo (integración)', () => {
     expect(snapshot[0]).toMatchObject({ album: 'Mareas (Remasterizado)', songs: 3 });
   });
 
+  test('test_importArtist_runAgain_skipsAlbumsAlreadyImported', async () => {
+    const artistId = '8e1c5e2b-3a4d-4f6a-9b7c-1d2e3f4a5b6c';
+    await importWith(fakeMusicBrainz()).importer.importArtist(artistId);
+    const again = fakeMusicBrainz({
+      releaseGroups: [releaseGroup(), releaseGroup({ id: 'test-mb-rg-2', title: 'Otra' })],
+    });
+
+    const result = await importWith(again).importer.importArtist(artistId);
+
+    expect(result).toMatchObject({ status: 'success', alreadyThere: 1 });
+    expect(again.getRelease).toHaveBeenCalledTimes(1);
+    expect((await catalogSnapshot()).map((row) => row.album)).toEqual(['Mareas', 'Otra']);
+  });
+
   test('test_RN_21_importAgain_withAlbumRemovedByAdmin_doesNotBringItBack', async () => {
     await pool.query(
       "INSERT INTO import_exclusions (kind, external_id) VALUES ('album', 'test-mb-rg-1'), ('song', 'test-mb-rec-4')",
