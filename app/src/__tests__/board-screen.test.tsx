@@ -1,4 +1,4 @@
-// Tablero abierto: HU-25, HU-49, HU-26, HU-50 y HU-34 desde la app. HU-25 desde la ficha.
+// Tablero abierto: HU-25, HU-49, HU-26, HU-50, HU-34 y HU-27 desde la app. HU-25 desde la ficha.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import BoardScreen from '../app/tablero/[id]';
@@ -15,6 +15,7 @@ import {
   type Board,
 } from '../services/boards-api';
 import { search } from '../services/api';
+import { followBoard, unfollowBoard } from '../services/board-follows-api';
 import { clearSession, saveSession } from '../services/session';
 
 const mockRouter = { replace: jest.fn(), push: jest.fn(), setParams: jest.fn() };
@@ -37,6 +38,10 @@ jest.mock('../services/boards-api', () => ({
   createBoard: jest.fn(),
 }));
 jest.mock('../services/api', () => ({ search: jest.fn() }));
+jest.mock('../services/board-follows-api', () => ({
+  followBoard: jest.fn(),
+  unfollowBoard: jest.fn(),
+}));
 jest.mock('react-native-svg', () => ({ SvgXml: () => null }));
 
 const session = {
@@ -56,6 +61,8 @@ const board: Board = {
   owner: { username: 'lucia', name: 'Lucía', photoUrl: null },
   itemsCount: 2,
   followersCount: 37,
+  canFollow: false,
+  isFollowing: false,
   items: [
     {
       id: '11',
@@ -257,6 +264,92 @@ test('test_RN_13_othersOnlySeeIt_withoutOptions', async () => {
   expect(screen.queryByLabelText('Editar')).toBeNull();
   expect(screen.queryByRole('radio')).toBeNull();
   expect(screen.queryByLabelText('Quitar Luz de freno del tablero')).toBeNull();
+});
+
+describe('HU-27 · Seguir un tablero público', () => {
+  const othersPublic = {
+    ...board,
+    isOwner: false,
+    privacy: undefined,
+    coverItemId: undefined,
+    canFollow: true,
+  };
+
+  test('test_PA_27_01_follow_andThenUnfollow_updatesTheFollowers', async () => {
+    saveSession(session);
+    jest.mocked(getBoard).mockResolvedValue({ ok: true, data: othersPublic });
+    jest.mocked(followBoard).mockResolvedValue({
+      ok: true,
+      data: { following: true, followersCount: 38 },
+    });
+    jest.mocked(unfollowBoard).mockResolvedValue({
+      ok: true,
+      data: { following: false, followersCount: 37 },
+    });
+    await render(<BoardScreen />);
+
+    await fireEvent.press(await screen.findByLabelText('Seguir el tablero Carretera de noche'));
+
+    expect(followBoard).toHaveBeenCalledWith('5', 'tok');
+    expect(await screen.findByText('TABLERO DE @LUCIA · 2 ELEMENTOS · 38 SEGUIDORES')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Dejar de seguir el tablero Carretera de noche'));
+    expect(unfollowBoard).toHaveBeenCalledWith('5', 'tok');
+    expect(await screen.findByText('TABLERO DE @LUCIA · 2 ELEMENTOS · 37 SEGUIDORES')).toBeTruthy();
+  });
+
+  test('test_RN_15_notPublic_ownOrWithoutSession_hasNoFollowButton', async () => {
+    jest.mocked(getBoard).mockResolvedValue({ ok: true, data: othersPublic });
+    const visitor = await render(<BoardScreen />);
+    expect(await screen.findByText('CARRETERA DE NOCHE')).toBeTruthy();
+    expect(screen.queryByLabelText('Seguir el tablero Carretera de noche')).toBeNull();
+    await visitor.unmount();
+
+    saveSession(session);
+    jest.mocked(getBoard).mockResolvedValue({
+      ok: true,
+      data: { ...othersPublic, canFollow: false },
+    });
+    const friendsOnly = await render(<BoardScreen />);
+    expect(await screen.findByText('CARRETERA DE NOCHE')).toBeTruthy();
+    expect(screen.queryByLabelText('Seguir el tablero Carretera de noche')).toBeNull();
+    await friendsOnly.unmount();
+
+    jest.mocked(getBoard).mockResolvedValue({ ok: true, data: { ...board, canFollow: false } });
+    await render(<BoardScreen />);
+    expect(await screen.findByText('CARRETERA DE NOCHE')).toBeTruthy();
+    expect(screen.queryByLabelText('Seguir el tablero Carretera de noche')).toBeNull();
+  });
+
+  test('test_follow_whenApiRefuses_showsWhy', async () => {
+    saveSession(session);
+    jest.mocked(getBoard).mockResolvedValue({ ok: true, data: othersPublic });
+    jest.mocked(followBoard).mockResolvedValue({
+      ok: false,
+      error: 'Solo se pueden seguir los tableros públicos.',
+      needsLogin: false,
+    });
+    await render(<BoardScreen />);
+
+    await fireEvent.press(await screen.findByLabelText('Seguir el tablero Carretera de noche'));
+
+    expect(await screen.findByText('Solo se pueden seguir los tableros públicos.')).toBeTruthy();
+  });
+
+  test('test_follow_withExpiredSession_goesToLogin', async () => {
+    saveSession(session);
+    jest.mocked(getBoard).mockResolvedValue({ ok: true, data: othersPublic });
+    jest.mocked(followBoard).mockResolvedValue({ ok: false, error: 'x', needsLogin: true });
+    await render(<BoardScreen />);
+
+    await fireEvent.press(await screen.findByLabelText('Seguir el tablero Carretera de noche'));
+
+    await waitFor(() =>
+      expect(mockRouter.replace).toHaveBeenCalledWith({
+        pathname: '/acceso',
+        params: { aviso: 'caducada' },
+      }),
+    );
+  });
 });
 
 test('test_PA_34_02_notVisible_saysItIsNotAvailable', async () => {

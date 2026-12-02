@@ -1,6 +1,7 @@
 // Tablero abierto (diseño HertzTablero). Cualquiera que pueda verlo (RN-08) ve su contenido;
 // su dueño, además: HU-25 · añadir, HU-49 · quitar, HU-26 · editar (nombre, descripción y
-// portada), HU-34 · privacidad y HU-50 · eliminar con confirmación.
+// portada), HU-34 · privacidad y HU-50 · eliminar con confirmación. Quien no es su dueño puede
+// seguirlo si es público (HU-27).
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -10,6 +11,7 @@ import { BoardForm } from '../../components/BoardForm';
 import { BoardItemList } from '../../components/BoardItemList';
 import { Button } from '../../components/Button';
 import { CdCase } from '../../components/CdCase';
+import { FollowBoardButton } from '../../components/FollowBoardButton';
 import { ItemStatus, titleSize, useIsDesktop } from '../../components/ItemPage';
 import { PrivacyPicker } from '../../components/PrivacyPicker';
 import { TopBar } from '../../components/TopBar';
@@ -143,6 +145,18 @@ export default function BoardScreen() {
             </Text>
             {board.description ? (
               <Text style={[styles.description, ink]}>{board.description}</Text>
+            ) : null}
+            {!owner && token && (board.canFollow || board.isFollowing) ? (
+              <FollowBoardButton
+                boardId={board.id}
+                boardName={board.name}
+                following={board.isFollowing}
+                token={token}
+                onExpired={onExpired}
+                onChange={({ following, followersCount }) =>
+                  showBoard({ ...board, isFollowing: following, followersCount })
+                }
+              />
             ) : null}
             {owner ? (
               <View style={styles.ownerBar}>
