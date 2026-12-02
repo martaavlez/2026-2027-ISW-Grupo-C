@@ -97,6 +97,7 @@ describeIfDatabase('HU-24 · Consultar el perfil de otro usuario (integración)'
       username: 'hu24_ana',
       bio: null,
       photoUrl: null,
+      companion: 'cascos',
     });
     expect(response.body.user.email).toBeUndefined();
     expect(reviewBodies(response)).toEqual(['Reseña public']);

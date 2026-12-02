@@ -1,4 +1,4 @@
-// HU-45 · Editar mi perfil: nombre, biografía y foto del usuario (RI-01).
+// HU-45 · Editar mi perfil: nombre, biografía y foto del usuario (RI-01). HU-60 · Su compañero.
 // Consultas fijas con parámetros; $1 es siempre el usuario del token.
 
 const UPDATE_PROFILE = `
@@ -25,6 +25,12 @@ const PHOTO = `
     FROM users
    WHERE lower(username) = lower($1) AND status = 'active' AND photo_data IS NOT NULL`;
 
+// HU-60 · El gusanillo que le acompaña en el perfil.
+const UPDATE_COMPANION = `
+  UPDATE users SET companion = $2
+   WHERE id = $1 AND status = 'active'
+  RETURNING companion`;
+
 function createAccountRepository(pool) {
   /** Cambia el nombre y la biografía. null si la cuenta ya no está activa. */
   async function updateProfile(userId, { name, bio }) {
@@ -45,7 +51,12 @@ function createAccountRepository(pool) {
     return (await pool.query(PHOTO, [username])).rows[0] ?? null;
   }
 
-  return { updateProfile, savePhoto, removePhoto, findPhoto };
+  /** HU-60 · Cambia su compañero. null si la cuenta ya no está activa. */
+  async function updateCompanion(userId, companion) {
+    return (await pool.query(UPDATE_COMPANION, [userId, companion])).rows[0]?.companion ?? null;
+  }
+
+  return { updateProfile, savePhoto, removePhoto, findPhoto, updateCompanion };
 }
 
 module.exports = { createAccountRepository };

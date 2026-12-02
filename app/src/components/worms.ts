@@ -3,6 +3,24 @@
 
 export type WormPose = 'hola' | 'cascos' | 'fiesta' | 'patinando' | 'disco';
 
+/** HU-60 · El compañero del perfil: una de las variantes del gusanillo o ninguno. */
+export type Companion = WormPose | 'none';
+
+/** Las variantes, en el orden del selector, con su nombre (diseño HertzCompanero). */
+export const COMPANIONS: { key: Companion; label: string }[] = [
+  { key: 'hola', label: 'Hola' },
+  { key: 'cascos', label: 'Con cascos' },
+  { key: 'fiesta', label: 'De fiesta' },
+  { key: 'patinando', label: 'Patinando' },
+  { key: 'disco', label: 'En la disco' },
+  { key: 'none', label: 'Ninguno' },
+];
+
+/** El compañero que llega de la API; si no se reconoce, el de siempre (con cascos). */
+export function companionFrom(value: unknown): Companion {
+  return COMPANIONS.some((option) => option.key === value) ? (value as Companion) : 'cascos';
+}
+
 export const WORM_SVGS: Record<WormPose, string> = {
   hola: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 220 170"><path d="M22 146 C48 150 66 128 92 128 C120 128 126 148 150 146 C172 144 170 112 168 74" stroke="{INK}" stroke-width="26.2" stroke-linecap="round" fill="none"/><path d="M22 146 C48 150 66 128 92 128 C120 128 126 148 150 146 C172 144 170 112 168 74" stroke="{BODY}" stroke-width="21" stroke-linecap="round" fill="none"/><path d="M43.8 132.7 Q49.0 141.9 51.3 152.3" stroke="{INK}" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M68.6 122.1 Q73.7 131.4 75.8 141.8" stroke="{INK}" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M100.2 118.0 Q100.5 128.6 97.5 138.8" stroke="{INK}" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M128.9 129.4 Q125.0 139.2 118.2 147.4" stroke="{INK}" stroke-width="2.2" stroke-linecap="round" fill="none"/><path d="M148.3 135.6 Q150.5 146.0 149.5 156.6" stroke="{INK}" stroke-width="2.2" stroke-linecap="round" fill="none"/><ellipse cx="164.4" cy="82" rx="1.6" ry="2.4" fill="{INK}"/><ellipse cx="171.6" cy="82" rx="1.6" ry="2.4" fill="{INK}"/><path d="M165.4 87.5 q2.6 2.4 5.2 0" stroke="{INK}" stroke-width="2" stroke-linecap="round" fill="none"/><ellipse cx="160" cy="88" rx="3" ry="1.8" fill="{ACCENT}" opacity=".5"/><ellipse cx="176" cy="88" rx="3" ry="1.8" fill="{ACCENT}" opacity=".5"/></svg>',
   cascos:

@@ -12,6 +12,7 @@ const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
  * HU-45 · Editar mi perfil. Quien edita sale siempre del token.
  * PATCH /me/profile (nombre y biografía) · PUT y DELETE /me/photo (la foto, como imagen tal cual)
  * GET /users/:username/photo sirve la foto para mostrarla.
+ * HU-60 · PUT /me/companion (el gusanillo de su perfil)
  */
 function createAccountRouter(accountService, limit = PROFILE_CHANGES_LIMIT) {
   const router = express.Router();
@@ -26,6 +27,9 @@ function createAccountRouter(accountService, limit = PROFILE_CHANGES_LIMIT) {
 
   router.patch('/me/profile', limiter, async (req, res) => {
     res.json(await accountService.updateProfile(req.viewerId, req.body));
+  });
+  router.put('/me/companion', limiter, async (req, res) => {
+    res.json(await accountService.updateCompanion(req.viewerId, req.body));
   });
   router.put('/me/photo', limiter, (req, res, next) => {
     photoBody(req, res, (error) => {

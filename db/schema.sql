@@ -48,6 +48,9 @@ CREATE TABLE users (
     photo_data         BYTEA,                                            -- HU-45: foto subida (JPEG, PNG o WebP, 1 MB como máximo)
     photo_type         VARCHAR(10),
     bio                VARCHAR(300),
+    companion          VARCHAR(20)  NOT NULL DEFAULT 'cascos'               -- HU-60: gusanillo del perfil ('none' = sin compañero)
+                       CONSTRAINT users_companion_check
+                       CHECK (companion IN ('hola', 'cascos', 'fiesta', 'patinando', 'disco', 'none')),
     role               platform_role  NOT NULL DEFAULT 'user',
     status             account_status NOT NULL DEFAULT 'active',
     suspension_reason  VARCHAR(300),

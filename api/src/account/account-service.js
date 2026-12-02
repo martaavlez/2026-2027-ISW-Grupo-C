@@ -1,4 +1,5 @@
 // HU-45 · Editar mi perfil (PA-45-01): foto, nombre y biografía. El usuario sale del token.
+// HU-60 · Elegir mi compañero: la variante del gusanillo de su perfil, que ven todos.
 const { UnauthorizedError } = require('../auth/auth-errors');
 const { NotFoundError, ValidationError } = require('../errors');
 
@@ -56,6 +57,10 @@ function detectImageType(data) {
   return null;
 }
 
+// HU-60 · Las variantes del gusanillo; «none» es sin compañero.
+const COMPANIONS = ['hola', 'cascos', 'fiesta', 'patinando', 'disco', 'none'];
+const COMPANION_INVALID = 'Elige uno de los compañeros de la lista.';
+
 function createAccountService({ accounts }) {
   function requireViewer(viewerId) {
     if (!viewerId) throw new UnauthorizedError(LOGIN_REQUIRED);
@@ -99,11 +104,25 @@ function createAccountService({ accounts }) {
     return photo;
   }
 
-  return { updateProfile, updatePhoto, removePhoto, getPhoto };
+  /** HU-60 · Guarda el compañero elegido; solo uno de la lista. */
+  async function updateCompanion(viewerId, body) {
+    requireViewer(viewerId);
+    const companion = body?.companion;
+    if (typeof companion !== 'string' || !COMPANIONS.includes(companion)) {
+      throw new ValidationError({ companion: COMPANION_INVALID });
+    }
+    const saved = await accounts.updateCompanion(viewerId, companion);
+    if (!saved) throw new UnauthorizedError(LOGIN_REQUIRED);
+    return { companion: saved };
+  }
+
+  return { updateProfile, updatePhoto, removePhoto, getPhoto, updateCompanion };
 }
 
 module.exports = {
   createAccountService,
+  COMPANIONS,
+  COMPANION_INVALID,
   parseProfile,
   detectImageType,
   MESSAGES,

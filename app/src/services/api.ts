@@ -497,7 +497,15 @@ export type ProfileBoard = {
 };
 
 export type OwnProfile = {
-  user: { id: string; name: string; username: string; bio: string | null; photoUrl: string | null };
+  user: {
+    id: string;
+    name: string;
+    username: string;
+    bio: string | null;
+    photoUrl: string | null;
+    /** HU-60 · El gusanillo de su perfil ('none' si no quiere ninguno). */
+    companion?: string;
+  };
   counts: {
     reviews: number;
     followers: number;

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { formatCount } from '../features/catalog/format';
 import type {
@@ -18,6 +18,7 @@ import { useIsDesktop } from './ItemPage';
 import { ProfileReviews } from './ProfileReviews';
 import { UserPhoto } from './UserPhoto';
 import { Worm } from './Worm';
+import { companionFrom, type Companion } from './worms';
 
 export const PROFILE_FOLDERS = ['resenas', 'favoritos', 'tableros', 'amigos'] as const;
 export type ProfileFolder = (typeof PROFILE_FOLDERS)[number];
@@ -46,6 +47,8 @@ type Props = {
   friendsFolder?: ReactNode;
   /** Solo en tu perfil: los tableros que sigues, bajo los tuyos (HU-27). */
   followedBoards?: ReactNode;
+  /** Solo en tu perfil: al pulsar el gusanillo, para cambiar de compañero (HU-60). */
+  onCompanionPress?: () => void;
 };
 
 export function folderFrom(value: string | undefined): ProfileFolder {
@@ -87,6 +90,7 @@ export function ProfileView({
   actions,
   friendsFolder,
   followedBoards,
+  onCompanionPress,
 }: Props) {
   const colors = useColors();
   const desktop = useIsDesktop();
@@ -103,7 +107,11 @@ export function ProfileView({
         >
           {at.toUpperCase()}
         </Text>
-        <Worm pose="cascos" width={desktop ? 130 : 96} />
+        <CompanionSpot
+          companion={companionFrom(user.companion)}
+          width={desktop ? 130 : 96}
+          onPress={own ? onCompanionPress : undefined}
+        />
         <View style={styles.about}>
           <View style={styles.nameRow}>
             <UserPhoto url={user.photoUrl} name={user.name} size={desktop ? 64 : 52} />
@@ -183,7 +191,52 @@ export function ProfileView({
   );
 }
 
+/**
+ * HU-60 · El gusanillo del perfil: el compañero que ha elegido su dueño (o ninguno). En tu perfil
+ * se puede pulsar para cambiarlo; si no tienes, queda un hueco para elegir uno.
+ */
+function CompanionSpot({
+  companion,
+  width,
+  onPress,
+}: {
+  companion: Companion;
+  width: number;
+  onPress?: () => void;
+}) {
+  const colors = useColors();
+  if (!onPress) return companion === 'none' ? null : <Worm pose={companion} width={width} />;
+  return (
+    <Pressable
+      accessibilityRole="button"
+      accessibilityLabel="Cambiar mi compañero"
+      onPress={onPress}
+      style={({ pressed }) => (pressed ? styles.pressed : null)}
+    >
+      {companion === 'none' ? (
+        <View
+          style={[
+            styles.emptySpot,
+            { width, height: (width * 170) / 220, borderColor: colors.ink },
+          ]}
+        >
+          <Text style={[styles.mono, { color: colors.ink }]}>+ COMPAÑERO</Text>
+        </View>
+      ) : (
+        <Worm pose={companion} width={width} />
+      )}
+    </Pressable>
+  );
+}
+
 const styles = StyleSheet.create({
+  pressed: { opacity: 0.7 },
+  emptySpot: {
+    borderWidth: 2,
+    borderStyle: 'dashed',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   header: { gap: 16 },
   headerRow: { flexDirection: 'row', alignItems: 'center', gap: 24, flexWrap: 'wrap' },
   username: { fontFamily: fonts.display },
