@@ -20,6 +20,10 @@ jest.mock('expo-router', () => ({
   },
 }));
 jest.mock('../services/api', () => ({ registerUser: jest.fn() }));
+jest.mock('../services/home-api', () => ({
+  getRecommendations: jest.fn(() => new Promise(() => {})),
+  getActivity: jest.fn(() => new Promise(() => {})),
+}));
 jest.mock('react-native-svg', () => ({ SvgXml: () => null }));
 
 const session = {
