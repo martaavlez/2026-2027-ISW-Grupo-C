@@ -20,6 +20,11 @@ const { ApiError } = require('./errors');
 const { createAccountRouter } = require('./routes/account');
 const { createAuthRouter, createSessionRouter } = require('./routes/auth');
 const { createBoardRouter } = require('./routes/boards');
+const { createHomeRouter } = require('./routes/home');
+const { createActivityRepository } = require('./home/activity-repository');
+const { createActivityService } = require('./home/activity-service');
+const { createRecommendationRepository } = require('./home/recommendation-repository');
+const { createRecommendationService } = require('./home/recommendation-service');
 const { createCommunityRouter } = require('./routes/communities');
 const { createCatalogRouter } = require('./routes/catalog');
 const { createFavoriteRouter } = require('./routes/favorites');
@@ -71,6 +76,10 @@ function createDefaultServices(db) {
   return {
     accountService: createAccountService({ accounts: createAccountRepository(db.pool) }),
     boardService: createBoardService({ boards: createBoardRepository(db.pool), profiles }),
+    recommendationService: createRecommendationService({
+      recommendations: createRecommendationRepository(db.pool),
+    }),
+    activityService: createActivityService({ activity: createActivityRepository(db.pool) }),
     authService: createAuthService({ users, tokenOptions }),
     loginService: createLoginService({
       credentials: createCredentialsRepository(db.pool),
@@ -189,6 +198,7 @@ function createApp({
   app.use(createCommunityRouter(services.communityService, communityChangesLimit));
   app.use(createAccountRouter(services.accountService, profileChangesLimit));
   app.use(createBoardRouter(services.boardService, boardChangesLimit));
+  app.use(createHomeRouter(services));
   app.use('/search', createSearchRouter(services.searchService));
 
   app.use((req, res) => {
