@@ -19,6 +19,9 @@ const fullService = () => ({
   addItem: jest.fn().mockResolvedValue({ id: '2' }),
   removeItem: jest.fn().mockResolvedValue({ deleted: true }),
   listMineFor: jest.fn().mockResolvedValue({ items: [] }),
+  follow: jest.fn().mockResolvedValue({ following: true, followersCount: 1 }),
+  unfollow: jest.fn().mockResolvedValue({ following: false, followersCount: 0 }),
+  listFollowed: jest.fn().mockResolvedValue({ total: 0, items: [] }),
 });
 
 test('test_routes_passViewerFromToken_bodyAndParams', async () => {
@@ -69,4 +72,23 @@ test('test_unexpectedError_doesNotLeakDetails', async () => {
   spy.mockRestore();
   expect(response.status).toBe(500);
   expect(JSON.stringify(response.body)).not.toContain('relation');
+});
+
+test('test_HU_27_followRoutes_passViewerFromTokenAndAreLimited', async () => {
+  const service = fullService();
+  const app = appWith(service, { limit: 2 });
+  const auth = (call) => call.set('Authorization', 'Bearer t');
+
+  expect((await auth(request(app).put('/boards/4/follow'))).body).toEqual({
+    following: true,
+    followersCount: 1,
+  });
+  await auth(request(app).delete('/boards/4/follow'));
+  await auth(request(app).get('/me/followed-boards?offset=24'));
+
+  expect(service.follow).toHaveBeenCalledWith('7', '4');
+  expect(service.unfollow).toHaveBeenCalledWith('7', '4');
+  expect(service.listFollowed).toHaveBeenCalledWith('7', '24');
+  expect((await auth(request(app).put('/boards/4/follow'))).status).toBe(429);
+  expect((await auth(request(app).get('/me/followed-boards'))).status).toBe(200);
 });

@@ -1,4 +1,4 @@
-// HU-09, HU-25, HU-49, HU-26, HU-50 y HU-34 · Tableros (RI-12). Consultas fijas con parámetros.
+// HU-09, HU-25, HU-49, HU-26, HU-50, HU-34 y HU-27 · Tableros (RI-12). Consultas fijas con parámetros.
 const { DEFAULT_PRIVACY } = require('../ratings/rating-repository');
 
 // Portada del tablero: la del elemento elegido o, si no hay, la del primero que se añadió.
@@ -105,6 +105,60 @@ const DROP_FOLLOWERS_WITHOUT_ACCESS = `
               AND ((f.requester_id = $2 AND f.recipient_id = bf.user_id)
                 OR (f.recipient_id = $2 AND f.requester_id = bf.user_id))))`;
 
+// HU-27 · PA-27-02: avisa a quien sigue el tablero de que hay música nueva. Si ya tiene un aviso
+// de ese tablero pendiente de enviar, no se le manda otro (no se llena de avisos repetidos).
+const NOTIFY_FOLLOWERS = `
+  INSERT INTO notifications (recipient_id, type, related_kind, related_id)
+  SELECT bf.user_id, 'board_updated', 'board', $1
+    FROM board_followers bf
+   WHERE bf.board_id = $1
+     AND NOT EXISTS (SELECT 1 FROM notifications n
+                      WHERE n.recipient_id = bf.user_id AND n.type = 'board_updated'
+                        AND n.related_kind = 'board' AND n.related_id = $1
+                        AND n.email_sent_at IS NULL)`;
+
+const IS_FOLLOWING = 'SELECT 1 FROM board_followers WHERE board_id = $1 AND user_id = $2';
+
+// RN-15: solo un tablero público, de otro usuario activo. Se comprueba en la misma consulta que
+// guarda, para que un cambio de privacidad a la vez no cuele un seguidor. La clave primaria
+// impide seguirlo dos veces.
+const FOLLOW = `
+  INSERT INTO board_followers (board_id, user_id)
+  SELECT b.id, $2 FROM boards b JOIN users u ON u.id = b.owner_id
+   WHERE b.id = $1 AND b.privacy = 'public' AND b.owner_id <> $2 AND u.status = 'active'
+  ON CONFLICT DO NOTHING`;
+
+const UNFOLLOW = 'DELETE FROM board_followers WHERE board_id = $1 AND user_id = $2';
+
+// Si deja de seguirlo, los avisos pendientes de ese tablero ya no tienen sentido.
+const UNNOTIFY = `
+  DELETE FROM notifications
+   WHERE recipient_id = $2 AND type = 'board_updated' AND related_kind = 'board'
+     AND related_id = $1 AND email_sent_at IS NULL`;
+
+// PA-27-01 · Los tableros que sigue, del último al primero. Solo los que todavía puede ver
+// (RN-08, RN-15): de cuentas activas, sin bloqueos y públicos o de un amigo con «solo amigos».
+const FOLLOWED = `
+  SELECT b.id::text AS id, b.name, u.username, u.name AS "ownerName",
+         (SELECT count(*)::int FROM board_items i WHERE i.board_id = b.id) AS "itemsCount",
+         COALESCE(${ITEM_COVER('i.id = b.cover_item_id')}, ${ITEM_COVER('TRUE')}) AS "coverUrl",
+         count(*) OVER ()::int AS total
+    FROM board_followers bf
+    JOIN boards b ON b.id = bf.board_id
+    JOIN users u ON u.id = b.owner_id
+   WHERE bf.user_id = $1 AND u.status = 'active'
+     AND NOT EXISTS (SELECT 1 FROM blocks k
+                      WHERE (k.blocker_id = $1 AND k.blocked_id = u.id)
+                         OR (k.blocker_id = u.id AND k.blocked_id = $1))
+     AND (b.privacy = 'public'
+          OR (b.privacy = 'friends' AND EXISTS (
+                SELECT 1 FROM friendships f
+                 WHERE f.status = 'accepted'
+                   AND ((f.requester_id = $1 AND f.recipient_id = u.id)
+                     OR (f.recipient_id = $1 AND f.requester_id = u.id)))))
+   ORDER BY bf.created_at DESC, b.id DESC
+   LIMIT $2 OFFSET $3`;
+
 const MY_BOARDS_FOR_ITEM = {
   song: `SELECT b.id::text AS id, b.name, b.privacy,
                 EXISTS (SELECT 1 FROM board_items i WHERE i.board_id = b.id AND i.song_id = $2) AS contains
@@ -206,6 +260,7 @@ function createBoardRepository(pool) {
       const added = await client.query(ADD_ITEM[kind], [boardId, itemId]);
       if (added.rowCount === 0) return 'duplicate';
       await client.query(ADD_ITEM_ACTIVITY[kind], [userId, boardId, itemId, own.privacy]);
+      await client.query(NOTIFY_FOLLOWERS, [boardId]);
       return { id: added.rows[0].id };
     });
   }
@@ -226,7 +281,60 @@ function createBoardRepository(pool) {
     return (await pool.query(MY_BOARDS_FOR_ITEM[kind], [userId, itemId])).rows;
   }
 
-  return { create, findBoard, findItems, update, remove, addItem, removeItem, findMineFor };
+  async function isFollowing(boardId, userId) {
+    if (!userId) return false;
+    return (await pool.query(IS_FOLLOWING, [boardId, userId])).rowCount > 0;
+  }
+
+  /** HU-27 · Lo sigue. false si no se puede (no es público o es suyo); seguirlo dos veces no cambia nada. */
+  async function follow(boardId, userId) {
+    await pool.query(FOLLOW, [boardId, userId]);
+    return isFollowing(boardId, userId);
+  }
+
+  async function unfollow(boardId, userId) {
+    return inTransaction(async (client) => {
+      await client.query(UNFOLLOW, [boardId, userId]);
+      await client.query(UNNOTIFY, [boardId, userId]);
+      return true;
+    });
+  }
+
+  async function countFollowers(boardId) {
+    return (
+      await pool.query('SELECT count(*)::int AS n FROM board_followers WHERE board_id = $1', [
+        boardId,
+      ])
+    ).rows[0].n;
+  }
+
+  async function findFollowed(userId, { limit, offset }) {
+    const rows = (await pool.query(FOLLOWED, [userId, limit, offset])).rows;
+    return {
+      total: rows[0]?.total ?? 0,
+      items: rows.map((row) => {
+        const board = { ...row };
+        delete board.total;
+        return board;
+      }),
+    };
+  }
+
+  return {
+    create,
+    findBoard,
+    findItems,
+    update,
+    remove,
+    addItem,
+    removeItem,
+    findMineFor,
+    isFollowing,
+    follow,
+    unfollow,
+    countFollowers,
+    findFollowed,
+  };
 }
 
 module.exports = { createBoardRepository };

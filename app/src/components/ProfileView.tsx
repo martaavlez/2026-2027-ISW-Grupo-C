@@ -44,6 +44,8 @@ type Props = {
   actions?: ReactNode;
   /** Solo en tu perfil: la carpeta Amigos, con solicitudes y amigos (HU-58 y HU-42). */
   friendsFolder?: ReactNode;
+  /** Solo en tu perfil: los tableros que sigues, bajo los tuyos (HU-27). */
+  followedBoards?: ReactNode;
 };
 
 export function folderFrom(value: string | undefined): ProfileFolder {
@@ -84,6 +86,7 @@ export function ProfileView({
   onExpired,
   actions,
   friendsFolder,
+  followedBoards,
 }: Props) {
   const colors = useColors();
   const desktop = useIsDesktop();
@@ -166,11 +169,14 @@ export function ProfileView({
         ) : null}
         {folder === 'amigos' ? friendsFolder : null}
         {folder === 'tableros' ? (
-          <BoardsGrid
-            boards={profile.boards}
-            emptyText={own ? undefined : `${at} no tiene tableros que puedas ver.`}
-            newBoard={own ? <NewBoard onExpired={onExpired} /> : undefined}
-          />
+          <View style={styles.boards}>
+            <BoardsGrid
+              boards={profile.boards}
+              emptyText={own ? undefined : `${at} no tiene tableros que puedas ver.`}
+              newBoard={own ? <NewBoard onExpired={onExpired} /> : undefined}
+            />
+            {followedBoards}
+          </View>
         ) : null}
       </FolderTabs>
     </>
@@ -187,4 +193,5 @@ const styles = StyleSheet.create({
   bio: { fontFamily: fonts.body, fontSize: 16 },
   mono: { fontFamily: fonts.mono, fontSize: 12 },
   message: { fontFamily: fonts.body, fontSize: 16 },
+  boards: { gap: 32 },
 });

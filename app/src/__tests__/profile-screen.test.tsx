@@ -16,6 +16,7 @@ import {
   type OwnProfile,
 } from '../services/api';
 import { pickPhoto } from '../features/profile/pickPhoto';
+import { getFollowedBoards } from '../services/board-follows-api';
 import { clearSession, getSession, saveSession } from '../services/session';
 
 const mockRouter = { replace: jest.fn(), setParams: jest.fn() };
@@ -44,6 +45,12 @@ jest.mock('../services/api', () => ({
   updateMyProfile: jest.fn(),
   uploadMyPhoto: jest.fn(),
   removeMyPhoto: jest.fn(),
+}));
+jest.mock('../services/board-follows-api', () => ({
+  getFollowedBoards: jest.fn().mockResolvedValue({
+    ok: true,
+    data: { total: 0, items: [], offset: 0, pageSize: 24 },
+  }),
 }));
 jest.mock('../features/profile/pickPhoto', () => ({ pickPhoto: jest.fn() }));
 jest.mock('react-native-svg', () => ({ SvgXml: () => null }));
@@ -273,6 +280,53 @@ test('test_PA_06_01_boardsFolder_showsBoards', async () => {
   // Cada tablero es una caja de CD con la portada de uno de sus discos.
   expect(JSON.stringify(screen.toJSON())).toContain('https://coverartarchive.org/x');
   expect(screen.getByText(/Crea tableros personalizados/)).toBeTruthy();
+});
+
+test('test_PA_27_01_boardsFolder_showsTheBoardsIFollow', async () => {
+  saveSession(session);
+  mockParams = { carpeta: 'tableros' };
+  jest.mocked(getMyProfile).mockResolvedValue({ ok: true, data: profile });
+  jest.mocked(getFollowedBoards).mockResolvedValueOnce({
+    ok: true,
+    data: {
+      total: 1,
+      offset: 0,
+      pageSize: 24,
+      items: [
+        {
+          id: '9',
+          name: 'Carretera',
+          username: 'ana',
+          ownerName: 'Ana',
+          itemsCount: 3,
+          coverUrl: null,
+        },
+      ],
+    },
+  });
+
+  await render(<ProfileScreen />);
+
+  expect(await screen.findByText('TABLEROS QUE SIGO · 1')).toBeTruthy();
+  expect(screen.getByText('Carretera').props.accessibilityHint).toBe('/tablero/9');
+  expect(screen.getByText('@ana · 3 elementos')).toBeTruthy();
+  expect(getFollowedBoards).toHaveBeenCalledWith('tok', 0);
+});
+
+test('test_PA_27_01_withoutFollowedBoards_explainsIt_andErrorsAreShown', async () => {
+  saveSession(session);
+  mockParams = { carpeta: 'tableros' };
+  jest.mocked(getMyProfile).mockResolvedValue({ ok: true, data: profile });
+
+  const { unmount } = await render(<ProfileScreen />);
+  expect(await screen.findByText(/Todavía no sigues ningún tablero/)).toBeTruthy();
+  await unmount();
+
+  jest
+    .mocked(getFollowedBoards)
+    .mockResolvedValueOnce({ ok: false, error: 'Sin conexión.', needsLogin: false });
+  await render(<ProfileScreen />);
+  expect(await screen.findByText('Sin conexión.')).toBeTruthy();
 });
 
 test('test_emptyFolders_explainWhatToDo', async () => {

@@ -29,6 +29,11 @@ function serviceWith(overrides = {}, relation = { friends: false, blocked: false
     addItem: jest.fn().mockResolvedValue({ id: '3' }),
     removeItem: jest.fn().mockResolvedValue(true),
     findMineFor: jest.fn().mockResolvedValue([]),
+    isFollowing: jest.fn().mockResolvedValue(false),
+    follow: jest.fn().mockResolvedValue(true),
+    unfollow: jest.fn().mockResolvedValue(true),
+    countFollowers: jest.fn().mockResolvedValue(1),
+    findFollowed: jest.fn().mockResolvedValue({ total: 0, items: [] }),
     ...overrides,
   };
   const profiles = { findRelationship: jest.fn().mockResolvedValue(relation) };
@@ -185,5 +190,106 @@ describe('servicio de tableros', () => {
     await expect(service.update('1', '5', { coverItemId: '99' })).rejects.toMatchObject({
       status: 400,
     });
+  });
+});
+
+describe('HU-27 · Seguir un tablero público', () => {
+  const PUBLIC = { ...BOARD, privacy: 'public' };
+
+  test('test_PA_27_01_publicBoardOfOther_canBeFollowed', async () => {
+    const { service, boards } = serviceWith({ findBoard: jest.fn().mockResolvedValue(PUBLIC) });
+
+    await expect(service.follow('2', '5')).resolves.toEqual({ following: true, followersCount: 1 });
+    expect(boards.follow).toHaveBeenCalledWith('5', '2');
+  });
+
+  test('test_get_tellsWhetherItCanBeFollowedAndIfYouFollowIt', async () => {
+    const other = serviceWith({
+      findBoard: jest.fn().mockResolvedValue(PUBLIC),
+      isFollowing: jest.fn().mockResolvedValue(true),
+    });
+    await expect(other.service.get('2', '5')).resolves.toMatchObject({
+      canFollow: true,
+      isFollowing: true,
+    });
+    expect(other.boards.isFollowing).toHaveBeenCalledWith('5', '2');
+
+    const own = serviceWith({ findBoard: jest.fn().mockResolvedValue(PUBLIC) });
+    await expect(own.service.get('1', '5')).resolves.toMatchObject({
+      canFollow: false,
+      isFollowing: false,
+    });
+    const friendsOnly = serviceWith({}, { friends: true, blocked: false });
+    await expect(friendsOnly.service.get('2', '5')).resolves.toMatchObject({ canFollow: false });
+  });
+
+  test('test_RN_15_friendsOnlyBoard_cannotBeFollowed_evenByAFriend', async () => {
+    const { service, boards } = serviceWith({}, { friends: true, blocked: false });
+
+    await expect(service.follow('2', '5')).rejects.toMatchObject({
+      status: 409,
+      errors: { form: 'Solo se pueden seguir los tableros públicos.' },
+    });
+    expect(boards.follow).not.toHaveBeenCalled();
+  });
+
+  test('test_RN_15_whenItStopsBeingPublicMeanwhile_isRejected', async () => {
+    const { service } = serviceWith({
+      findBoard: jest.fn().mockResolvedValue(PUBLIC),
+      follow: jest.fn().mockResolvedValue(false),
+    });
+    await expect(service.follow('2', '5')).rejects.toMatchObject({ status: 409 });
+  });
+
+  test('test_follow_ownBoard_isRejected', async () => {
+    const { service, boards } = serviceWith({ findBoard: jest.fn().mockResolvedValue(PUBLIC) });
+    await expect(service.follow('1', '5')).rejects.toMatchObject({
+      status: 409,
+      errors: { form: 'No puedes seguir tu propio tablero.' },
+    });
+    expect(boards.follow).not.toHaveBeenCalled();
+  });
+
+  test('test_follow_privateBlockedMissingOrWithoutSession_isNotAllowed', async () => {
+    const priv = serviceWith({
+      findBoard: jest.fn().mockResolvedValue({ ...BOARD, privacy: 'private' }),
+    });
+    await expect(priv.service.follow('2', '5')).rejects.toMatchObject({ status: 404 });
+    const blocked = serviceWith(
+      { findBoard: jest.fn().mockResolvedValue(PUBLIC) },
+      { friends: false, blocked: true },
+    );
+    await expect(blocked.service.follow('2', '5')).rejects.toMatchObject({ status: 404 });
+    const missing = serviceWith({ findBoard: jest.fn().mockResolvedValue(null) });
+    await expect(missing.service.follow('2', '5')).rejects.toMatchObject({ status: 404 });
+    await expect(serviceWith().service.follow(null, '5')).rejects.toMatchObject({ status: 401 });
+    await expect(serviceWith().service.follow('2', 'x')).rejects.toMatchObject({ status: 404 });
+  });
+
+  test('test_unfollow_worksEvenIfYouCanNoLongerSeeIt', async () => {
+    const { service, boards } = serviceWith({ findBoard: jest.fn().mockResolvedValue(null) });
+    await expect(service.unfollow('2', '5')).resolves.toEqual({
+      following: false,
+      followersCount: 1,
+    });
+    expect(boards.unfollow).toHaveBeenCalledWith('5', '2');
+    await expect(service.unfollow(null, '5')).rejects.toMatchObject({ status: 401 });
+  });
+
+  test('test_PA_27_01_listFollowed_paginatesAndCleansCovers', async () => {
+    const { service, boards } = serviceWith({
+      findFollowed: jest.fn().mockResolvedValue({
+        total: 1,
+        items: [{ id: '5', name: 'Carretera', coverUrl: 'javascript:alert(1)' }],
+      }),
+    });
+    await expect(service.listFollowed('2', '24')).resolves.toEqual({
+      total: 1,
+      offset: 24,
+      pageSize: 24,
+      items: [{ id: '5', name: 'Carretera', coverUrl: null }],
+    });
+    expect(boards.findFollowed).toHaveBeenCalledWith('2', { limit: 24, offset: 24 });
+    await expect(service.listFollowed(null)).rejects.toMatchObject({ status: 401 });
   });
 });

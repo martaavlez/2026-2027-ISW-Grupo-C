@@ -33,6 +33,10 @@ export type Board = {
   owner: { username: string; name: string; photoUrl: string | null };
   itemsCount: number;
   followersCount: number;
+  /** HU-27 · RN-15: es un tablero público de otra persona. */
+  canFollow: boolean;
+  /** HU-27 · Si quien mira ya lo sigue. */
+  isFollowing: boolean;
   items: BoardItem[];
 };
 

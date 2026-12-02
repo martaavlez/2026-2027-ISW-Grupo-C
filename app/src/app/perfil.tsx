@@ -10,6 +10,7 @@ import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-nat
 
 import { Button } from '../components/Button';
 import { BlockedList } from '../components/BlockedList';
+import { FollowedBoards } from '../components/FollowedBoards';
 import { FollowingList } from '../components/FollowingList';
 import { FriendsFolder } from '../components/FriendsFolder';
 import { useIsDesktop } from '../components/ItemPage';
@@ -141,6 +142,7 @@ export default function ProfileScreen() {
                 </View>
               )
             }
+            followedBoards={<FollowedBoards token={token} onExpired={onExpired} />}
             friendsFolder={
               <View style={styles.people}>
                 <FriendsFolder token={token} onExpired={onExpired} onChanged={refresh} />
