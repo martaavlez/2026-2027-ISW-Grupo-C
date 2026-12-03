@@ -15,59 +15,57 @@ type Props = {
 };
 
 const TAB_HEIGHT = 36;
-// Las pestañas de detrás quedan escalonadas hacia arriba, como en el diseño del perfil.
-const BACK_TAB_TOPS = [-34, -46];
 
 /**
  * Carpetas con varias pestañas (perfil · HU-06): la abierta delante, en color y con punto rosa,
- * y las demás detrás en kraft. Al pulsar una pestaña de detrás, esa carpeta pasa delante.
+ * y las demás detrás en kraft. Cada pestaña se queda siempre en su sitio: al pulsar una de
+ * detrás, esa carpeta pasa delante sin que las pestañas cambien de orden.
  */
 export function FolderTabs({ tabs, active, onChange, children }: Props) {
   const colors = useColors();
   const desktop = useIsDesktop();
   const border = { borderColor: colors.ink };
-  // En móvil todas las pestañas caben en una fila, sin solaparse: con cuatro (tu perfil, con
-  // Amigos) son más estrechas.
-  const mobile =
-    tabs.length > 3
-      ? { width: '23%', start: 29, step: 24, frontWidth: '28%' }
-      : { width: '30%', start: 38, step: 31, frontWidth: '36%' };
-  const layout = desktop ? { width: '22%', start: 27, step: 24, frontWidth: '24%' } : mobile;
-  const crowded = !desktop && tabs.length > 3;
+  // Todas del mismo ancho y repartidas en una fila; con cuatro (tu perfil, con Amigos) son más
+  // estrechas y, en móvil, con el texto más pequeño.
+  const crowded = tabs.length > 3;
+  const width = crowded ? 23.5 : 31;
+  const step = crowded ? 25.5 : 34.5;
   const compact = desktop ? null : [styles.compact, crowded ? styles.crowded : null];
-  const tabText = [styles.tabText, crowded ? styles.crowdedText : null];
-  const activeTab = tabs.find((tab) => tab.key === active) ?? tabs[0];
-  const backTabs = tabs.filter((tab) => tab.key !== activeTab.key);
+  const tabText = [styles.tabText, !desktop && crowded ? styles.crowdedText : null];
+  const activeKey = (tabs.find((tab) => tab.key === active) ?? tabs[0]).key;
+  const place = (index: number) => ({
+    width: `${width}%` as `${number}%`,
+    left: `${index * step}%` as `${number}%`,
+  });
+  const label = (tab: FolderTab) => (desktop ? tab.label : (tab.shortLabel ?? tab.label));
 
   return (
     <View accessibilityRole="tablist" style={styles.container}>
       <View style={[styles.backFolder, border, { backgroundColor: colors.kraft }]} />
-      {backTabs.map((tab, index) => (
-        <Pressable
-          key={tab.key}
-          accessibilityRole="tab"
-          accessibilityLabel={tab.label}
-          accessibilityState={{ selected: false }}
-          aria-selected={false}
-          onPress={() => onChange(tab.key)}
-          style={[
-            styles.tab,
-            styles.backTab,
-            border,
-            compact,
-            {
-              backgroundColor: colors.kraft,
-              width: layout.width as `${number}%`,
-              left: `${layout.start + index * layout.step}%`,
-              top: desktop ? (BACK_TAB_TOPS[index] ?? -46) : -30,
-            },
-          ]}
-        >
-          <Text numberOfLines={1} style={[tabText, { color: colors.ink }]}>
-            {desktop ? tab.label : (tab.shortLabel ?? tab.label)}
-          </Text>
-        </Pressable>
-      ))}
+      {tabs.map((tab, index) =>
+        tab.key === activeKey ? null : (
+          <Pressable
+            key={tab.key}
+            accessibilityRole="tab"
+            accessibilityLabel={tab.label}
+            accessibilityState={{ selected: false }}
+            aria-selected={false}
+            onPress={() => onChange(tab.key)}
+            style={[
+              styles.tab,
+              styles.backTab,
+              border,
+              compact,
+              place(index),
+              { backgroundColor: colors.kraft },
+            ]}
+          >
+            <Text numberOfLines={1} style={[tabText, { color: colors.ink }]}>
+              {label(tab)}
+            </Text>
+          </Pressable>
+        ),
+      )}
 
       <View
         style={[
@@ -79,29 +77,31 @@ export function FolderTabs({ tabs, active, onChange, children }: Props) {
       >
         {children}
       </View>
-      <View
-        accessible
-        accessibilityRole="tab"
-        accessibilityLabel={activeTab.label}
-        accessibilityState={{ selected: true }}
-        aria-selected
-        style={[
-          styles.tab,
-          styles.frontTab,
-          compact,
-          border,
-          {
-            width: layout.frontWidth as `${number}%`,
-            backgroundColor: colors.folderOpen,
-            borderBottomColor: colors.folderOpen,
-          },
-        ]}
-      >
-        <View style={[styles.dot, border, { backgroundColor: colors.accent }]} />
-        <Text numberOfLines={1} style={[tabText, styles.activeText, { color: colors.ink }]}>
-          {desktop ? activeTab.label : (activeTab.shortLabel ?? activeTab.label)}
-        </Text>
-      </View>
+      {tabs.map((tab, index) =>
+        tab.key === activeKey ? (
+          <View
+            key={tab.key}
+            accessible
+            accessibilityRole="tab"
+            accessibilityLabel={tab.label}
+            accessibilityState={{ selected: true }}
+            aria-selected
+            style={[
+              styles.tab,
+              styles.frontTab,
+              compact,
+              border,
+              place(index),
+              { backgroundColor: colors.folderOpen, borderBottomColor: colors.folderOpen },
+            ]}
+          >
+            <View style={[styles.dot, border, { backgroundColor: colors.accent }]} />
+            <Text numberOfLines={1} style={[tabText, styles.activeText, { color: colors.ink }]}>
+              {label(tab)}
+            </Text>
+          </View>
+        ) : null,
+      )}
     </View>
   );
 }
@@ -140,8 +140,8 @@ const styles = StyleSheet.create({
     borderTopLeftRadius: 10,
     borderTopRightRadius: 10,
   },
-  backTab: { borderBottomWidth: 0 },
-  frontTab: { top: -20, left: 0, zIndex: 2 },
+  backTab: { top: -30, borderBottomWidth: 0 },
+  frontTab: { top: -20, zIndex: 2 },
   compact: { paddingHorizontal: 8, gap: 6 },
   crowded: { paddingHorizontal: 5, gap: 4 },
   crowdedText: { fontSize: 10 },

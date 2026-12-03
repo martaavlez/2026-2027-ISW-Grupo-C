@@ -61,6 +61,8 @@ export type Review = {
   username: string;
   name: string;
   photoUrl: string | null;
+  /** HU-36 · Ya la has denunciado y sigue en revisión. */
+  reported?: boolean;
 };
 
 export type ReviewsPage = { total: number; pageSize: number; offset: number; items: Review[] };

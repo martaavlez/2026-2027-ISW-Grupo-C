@@ -1,6 +1,6 @@
 import { Link } from 'expo-router';
 import { useState, type ReactNode } from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, Pressable, StyleSheet, Text, View } from 'react-native';
 
 import { albumTypeLabel, formatCount, headline } from '../features/catalog/format';
 import type { SearchResults } from '../services/api';
@@ -47,6 +47,28 @@ export function Thumb({
   );
 }
 
+/**
+ * La portada (o la foto) también abre la ficha: así no hay que acertar en el título. Para el
+ * lector de pantalla es un enlace más, con el nombre de lo que abre.
+ */
+export function CoverLink({
+  href,
+  label,
+  children,
+}: {
+  href: string;
+  label: string;
+  children: ReactNode;
+}) {
+  return (
+    <Link href={href} asChild>
+      <Pressable accessibilityRole="link" accessibilityLabel={`Abrir ${label}`}>
+        {children}
+      </Pressable>
+    </Link>
+  );
+}
+
 /** Una fila de resultado; `actions` son botones a la derecha (aceptar una solicitud…). */
 export function Row({
   thumb,
@@ -65,7 +87,13 @@ export function Row({
   const titleStyle = [styles.title, { color: colors.ink }];
   return (
     <View style={[styles.row, { borderTopColor: colors.ink }]}>
-      {thumb}
+      {href ? (
+        <CoverLink href={href} label={title}>
+          {thumb}
+        </CoverLink>
+      ) : (
+        thumb
+      )}
       <View style={styles.text}>
         {href ? (
           <Link href={href} style={titleStyle}>

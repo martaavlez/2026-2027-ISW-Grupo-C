@@ -65,6 +65,7 @@ describeIfDatabase('HU-36 · Denunciar una reseña (integración)', () => {
               ('Tres HU36', 'album', 'test-hu36-3') RETURNING id::text AS id`,
     );
     const [one, two, three] = albums.rows.map((row) => row.id);
+    ids.albumOne = one;
     ids.public = await insertReview(ids.ana, one, 'public', 'Esto es un insulto');
     ids.private = await insertReview(ids.ana, two, 'private');
     ids.quick = await insertReview(ids.ana, three, 'public', null);
@@ -91,6 +92,17 @@ describeIfDatabase('HU-36 · Denunciar una reseña (integración)', () => {
     expect(await reportsOf(ids.public)).toEqual([
       { reporter: ids.bea, reason: 'offensive', comment: 'Insulta al grupo', status: 'pending' },
     ]);
+  });
+
+  test('test_reportedReview_staysMarkedForTheReporter_afterReloading', async () => {
+    const reviewsAs = async (userId) => {
+      const call = request(app).get(`/albums/${ids.albumOne}/reviews`);
+      const response = await (userId ? call.set('Authorization', tokenFor(userId)) : call);
+      return response.body.items.find((review) => review.id === ids.public);
+    };
+    expect((await reviewsAs(ids.bea)).reported).toBe(true);
+    expect((await reviewsAs(ids.carla)).reported).toBe(false);
+    expect((await reviewsAs()).reported).toBe(false);
   });
 
   test('test_PA_36_02_repeated_orAtTheSameTime_saysItIsUnderReview', async () => {

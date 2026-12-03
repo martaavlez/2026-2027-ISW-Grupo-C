@@ -9,7 +9,7 @@ import { NotificationBell } from './NotificationBell';
 const NARROW_WIDTH = 420;
 
 /**
- * Barra superior: HERTZ a la izquierda, que lleva al inicio; a la derecha la lupa del buscador
+ * Barra superior: HERTZ a la izquierda, que lleva al inicio (el de un visitante si no hay sesión); a la derecha la lupa del buscador
  * (HU-03), la campana de los avisos (HU-11) y el avatar. Sin sesión (visitante), en lugar de la
  * campana y el avatar sale «CREAR CUENTA».
  * INICIO lleva a la página principal (HU-12 y HU-28) y COMUNIDAD a las comunidades (HU-14);
@@ -18,11 +18,9 @@ const NARROW_WIDTH = 420;
 export function TopBar({ userName }: { userName?: string }) {
   const colors = useColors();
   const { width } = useWindowDimensions();
-  // Con sesión, el inicio es tu página principal; sin ella, la entrada lleva a iniciar sesión.
-  const home = userName ? '/inicio' : '/';
   return (
     <View style={[styles.bar, { borderBottomColor: colors.ink }]}>
-      <Link href={home} asChild>
+      <Link href="/inicio" asChild>
         <Pressable accessibilityRole="link" accessibilityLabel="Ir al inicio" hitSlop={8}>
           <Logo />
         </Pressable>

@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import { itemDetail, itemHref, tasteLine } from '../features/home/format';
 import type { HomeItem } from '../services/home-api';
 import { fonts, useColors } from '../theme';
-import { Thumb } from './SearchResultList';
+import { CoverLink, Thumb } from './SearchResultList';
 
 /**
  * HU-12 · «Para ti» (diseño HertzInicio): canciones y álbumes elegidos según tu perfil de gustos,
@@ -27,7 +27,9 @@ export function HomeRecommendations({
       <View style={styles.grid}>
         {items.map((item) => (
           <View key={`${item.kind}-${item.id}`} style={styles.card}>
-            <Thumb url={item.coverUrl} label={item.title} />
+            <CoverLink href={itemHref(item)} label={item.title}>
+              <Thumb url={item.coverUrl} label={item.title} />
+            </CoverLink>
             <View style={styles.text}>
               <Link href={itemHref(item)} style={[styles.title, ink]}>
                 {item.title}

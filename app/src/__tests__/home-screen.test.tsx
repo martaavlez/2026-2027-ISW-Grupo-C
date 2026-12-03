@@ -1,5 +1,5 @@
 // Página principal: HU-12 · Recomendaciones, HU-15 · Ranking semanal y HU-28 · Actividad.
-import { fireEvent, render, screen } from '@testing-library/react-native';
+import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import HomeScreen from '../app/inicio';
 import { activityText } from '../features/home/format';
@@ -169,7 +169,7 @@ describe('HU-12 · Ver recomendaciones personalizadas', () => {
 
     jest.mocked(getActivity).mockResolvedValue({ ok: false, error: 'x', needsLogin: true });
     await render(<HomeScreen />);
-    expect(await screen.findByText('Redirige a /')).toBeTruthy();
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalled());
     expect(mockRouter.replace).toHaveBeenCalledWith({
       pathname: '/acceso',
       params: { aviso: 'caducada' },
@@ -271,5 +271,26 @@ describe('HU-28 · Actividad de mis seguidos y amigos', () => {
     ).toBe('creó el tablero «X»');
     expect(activityText(entry({ rating: null }))).toBe('reseñó Neon Tides');
     expect(activityText(entry({ type: 'personal_ranking' }))).toBe('creó su ranking de Neon Tides');
+  });
+});
+
+describe('Visitante', () => {
+  test('test_withoutSession_seesTheWeeklyRanking_andTheWayToSignUp', async () => {
+    clearSession();
+    jest.mocked(getWeeklyRanking).mockResolvedValue({
+      ok: true,
+      data: { albums: [item({ title: 'Neon Tides' })], songs: [] },
+    });
+
+    await render(<HomeScreen />);
+
+    expect(await screen.findByText('Neon Tides')).toBeTruthy();
+    expect(screen.getByText('¡HOLA!')).toBeTruthy();
+    expect(screen.getByText(/Estás como visitante/)).toBeTruthy();
+    expect(screen.getByText('CREAR CUENTA →').props.accessibilityHint).toBe('/registro');
+    expect(screen.getByText('INICIAR SESIÓN →').props.accessibilityHint).toBe('/acceso');
+    expect(screen.getByText('CREAR CUENTA')).toBeTruthy();
+    expect(getRecommendations).not.toHaveBeenCalled();
+    expect(getActivity).not.toHaveBeenCalled();
   });
 });

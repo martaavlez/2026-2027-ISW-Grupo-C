@@ -4,7 +4,7 @@ import { StyleSheet, Text, View } from 'react-native';
 import type { ProfileRanking } from '../services/rankings-api';
 import { fonts, useColors } from '../theme';
 import { BOARD_PRIVACY_LABELS } from './PrivacyPicker';
-import { Thumb } from './SearchResultList';
+import { CoverLink, Thumb } from './SearchResultList';
 
 /**
  * HU-44 · Sus rankings personales de álbumes, arriba de la pestaña Reseñas del perfil. Solo los
@@ -26,7 +26,9 @@ export function ProfileRankings({ rankings, own }: { rankings: ProfileRanking[];
             style={[styles.card, { borderColor: colors.ink, backgroundColor: colors.surface }]}
           >
             <View style={styles.head}>
-              <Thumb url={ranking.coverUrl} label={ranking.albumTitle} />
+              <CoverLink href={`/album/${ranking.albumId}`} label={ranking.albumTitle}>
+                <Thumb url={ranking.coverUrl} label={ranking.albumTitle} />
+              </CoverLink>
               <View style={styles.headText}>
                 <Link href={`/album/${ranking.albumId}`} style={[styles.title, ink]}>
                   {ranking.albumTitle}

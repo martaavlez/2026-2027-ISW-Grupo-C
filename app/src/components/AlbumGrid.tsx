@@ -6,6 +6,7 @@ import { albumTypePlural, formatRating, groupByType, headline } from '../feature
 import type { ArtistAlbum } from '../services/api';
 import { fonts, useColors } from '../theme';
 import { useIsDesktop } from './ItemPage';
+import { CoverLink } from './SearchResultList';
 
 function Cover({ album, size }: { album: ArtistAlbum; size: number }) {
   const colors = useColors();
@@ -54,7 +55,9 @@ function AlbumSection({ title, albums }: { title: string; albums: ArtistAlbum[] 
       <View style={styles.grid}>
         {albums.map((album) => (
           <View key={album.id} style={[styles.card, { width: cardWidth }]}>
-            <Cover album={album} size={cardWidth} />
+            <CoverLink href={`/album/${album.id}`} label={album.title}>
+              <Cover album={album} size={cardWidth} />
+            </CoverLink>
             <Link href={`/album/${album.id}`} style={[styles.title, ink]}>
               {album.title}
             </Link>

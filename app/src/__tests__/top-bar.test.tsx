@@ -31,10 +31,10 @@ test('test_withSession_hertzAndInicio_goHome', async () => {
   expect(await screen.findByLabelText('Avisos')).toBeTruthy();
 });
 
-test('test_visitor_hertzGoesToTheEntry_withoutInicio', async () => {
+test('test_visitor_hertzGoesToTheVisitorHome_withoutInicio', async () => {
   await render(<TopBar />);
 
-  expect(hrefOf(screen.getByLabelText('Ir al inicio') as never)).toBe('/');
+  expect(hrefOf(screen.getByLabelText('Ir al inicio') as never)).toBe('/inicio');
   expect(screen.queryByText('INICIO')).toBeNull();
   expect(screen.getByText('CREAR CUENTA')).toBeTruthy();
   expect(screen.queryByLabelText('Avisos')).toBeNull();

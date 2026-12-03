@@ -1,8 +1,9 @@
-// Página principal de quien tiene sesión (diseño HertzInicio).
+// Página principal (diseño HertzInicio). Sin sesión, la versión para visitantes: el ranking
+// semanal, que es público, y la invitación a crear una cuenta.
 // HU-12 · «Para ti»: recomendaciones según tus gustos o, si aún no hay datos, el ranking semanal.
 // HU-28 · «Siguiendo y amigos»: lo último de quienes sigues y de tus amigos.
 // HU-15 · El ranking semanal, siempre a la vista (lo calcula la API una vez al día).
-import { Link, Redirect, useRouter } from 'expo-router';
+import { Link, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -44,6 +45,19 @@ export default function HomeScreen() {
     router.replace({ pathname: '/acceso', params: { aviso: 'caducada' } });
   }, [router]);
 
+  // HU-15 · El ranking semanal es público: también lo ve un visitante.
+  useEffect(() => {
+    let active = true;
+    getWeeklyRanking().then((result) => {
+      if (!active) return;
+      if (result.ok) setWeekly({ status: 'ready', data: result.data });
+      else setWeekly({ status: 'error', error: result.errors.form ?? 'No se ha podido cargar.' });
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
+
   useEffect(() => {
     if (!token) return;
     let active = true;
@@ -52,11 +66,6 @@ export default function HomeScreen() {
       if (result.ok) setRecommendations({ status: 'ready', data: result.data });
       else if (result.needsLogin) onExpired();
       else setRecommendations({ status: 'error', error: result.error });
-    });
-    getWeeklyRanking().then((result) => {
-      if (!active) return;
-      if (result.ok) setWeekly({ status: 'ready', data: result.data });
-      else setWeekly({ status: 'error', error: result.errors.form ?? 'No se ha podido cargar.' });
     });
     getActivity(token).then((result) => {
       if (!active) return;
@@ -69,7 +78,7 @@ export default function HomeScreen() {
     };
   }, [token, onExpired]);
 
-  if (!session) return <Redirect href="/" />;
+  if (!session) return <VisitorHome weekly={weekly} />;
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -124,6 +133,61 @@ export default function HomeScreen() {
   );
 }
 
+/**
+ * Inicio de un visitante: puede buscar y consultar fichas sin cuenta; para valorar, reseñar o
+ * guardar música se le pide crear una (como en las fichas).
+ */
+function VisitorHome({ weekly }: { weekly: Part<WeeklyRanking> }) {
+  const colors = useColors();
+  const desktop = useIsDesktop();
+  const ink = { color: colors.ink };
+  return (
+    <View style={[styles.screen, { backgroundColor: colors.background }]}>
+      <TopBar />
+      <ScrollView contentContainerStyle={styles.scroll}>
+        <View style={[styles.content, desktop ? styles.contentDesktop : null]}>
+          <View style={styles.hello}>
+            <Worm pose="hola" width={desktop ? 180 : 120} />
+            <View style={styles.helloText}>
+              <Text
+                accessibilityRole="header"
+                style={[
+                  styles.title,
+                  ink,
+                  { fontSize: desktop ? 72 : 48, lineHeight: desktop ? 66 : 46 },
+                ]}
+              >
+                ¡HOLA!
+              </Text>
+              <Text style={[styles.text, ink, styles.visitorText]}>
+                Estás como visitante: busca música con la lupa y mira lo más valorado de la semana.
+                Para valorar, escribir reseñas o guardar tus discos, crea una cuenta.
+              </Text>
+              <View style={styles.visitorLinks}>
+                <Link
+                  href="/registro"
+                  style={[styles.link, { color: colors.ink, borderBottomColor: colors.accent }]}
+                >
+                  CREAR CUENTA →
+                </Link>
+                <Link
+                  href="/acceso"
+                  style={[styles.link, { color: colors.ink, borderBottomColor: colors.accent }]}
+                >
+                  INICIAR SESIÓN →
+                </Link>
+              </View>
+            </View>
+          </View>
+          <View style={styles.rankingBox}>
+            <Section part={weekly}>{(ranking) => <HomeWeeklyRanking ranking={ranking} />}</Section>
+          </View>
+        </View>
+      </ScrollView>
+    </View>
+  );
+}
+
 function Section<T>({ part, children }: { part: Part<T>; children: (data: T) => React.ReactNode }) {
   const colors = useColors();
   if (part.status === 'loading') {
@@ -155,6 +219,8 @@ const styles = StyleSheet.create({
     alignSelf: 'flex-start',
   },
   rankingBox: { gap: 16, maxWidth: 760 },
+  visitorText: { maxWidth: 560 },
+  visitorLinks: { flexDirection: 'row', gap: 24, flexWrap: 'wrap' },
   text: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24 },
   bandBox: { paddingHorizontal: spacing.lg },
 });

@@ -33,14 +33,12 @@ export function ProfileReviews({
     return <Text style={[styles.empty, ink]}>{emptyText}</Text>;
   }
   return (
-    <View>
-      {reviews.map((review, index) => (
+    <View style={styles.list}>
+      {/* Cada reseña en su tarjeta clara, para que no se pierda con el fondo de la carpeta. */}
+      {reviews.map((review) => (
         <View
           key={review.id}
-          style={[
-            styles.review,
-            index > 0 ? { borderTopWidth: 1, borderTopColor: colors.ink } : null,
-          ]}
+          style={[styles.review, { borderColor: colors.ink, backgroundColor: colors.surface }]}
         >
           <View style={styles.meta}>
             <Link
@@ -89,7 +87,8 @@ export function ProfileReviews({
 
 const styles = StyleSheet.create({
   empty: { fontFamily: fonts.body, fontSize: 16 },
-  review: { paddingVertical: 14, gap: 6 },
+  list: { gap: 12 },
+  review: { borderWidth: 2, padding: 14, gap: 6 },
   meta: { flexDirection: 'row', alignItems: 'baseline', gap: 12, flexWrap: 'wrap' },
   title: { fontFamily: fonts.bodyExtraBold, fontSize: 16 },
   mono: { fontFamily: fonts.mono, fontSize: 11 },
