@@ -6,6 +6,7 @@ const { parseId, safeImageUrl } = require('../catalog/catalog-service');
 const { ConflictError, NotFoundError, ValidationError } = require('../errors');
 const { parseOffset } = require('../favorites/favorite-service');
 const { MESSAGES, parseCommunityChanges, parseNewCommunity } = require('./community-rules');
+const { entryOf } = require('./membership-service');
 
 const IMAGE_MAX_BYTES = 1024 * 1024;
 const PAGE_SIZE = 24;
@@ -39,11 +40,23 @@ function createCommunityService({ communities }) {
     return { id };
   }
 
+  /**
+   * La comunidad, con lo que quien mira puede hacer para entrar (HU-30 y HU-52) y, si es
+   * administrador, cuántas solicitudes tiene pendientes (HU-54).
+   */
   async function get(viewerId, rawId) {
     const community = await communities.find(communityId(rawId), viewerId);
     if (!community) throw new NotFoundError(UNAVAILABLE);
-    const { creatorUsername, ...rest } = community;
-    return { ...withImage(rest), creator: creatorUsername ? { username: creatorUsername } : null };
+    const { creatorUsername, requestPending, expulsions, pendingRequests, ...rest } = community;
+    const isAdmin = rest.myRole === 'admin' || rest.myRole === 'main_admin';
+    return {
+      ...withImage(rest),
+      creator: creatorUsername ? { username: creatorUsername } : null,
+      entry: viewerId
+        ? entryOf({ access: rest.access, role: rest.myRole, requestPending, expulsions })
+        : null,
+      pendingRequests: isAdmin ? (pendingRequests ?? 0) : null,
+    };
   }
 
   async function list(viewerId, rawOffset) {
