@@ -47,14 +47,23 @@ function createCommunityService({ communities }) {
   async function get(viewerId, rawId) {
     const community = await communities.find(communityId(rawId), viewerId);
     if (!community) throw new NotFoundError(UNAVAILABLE);
-    const { creatorUsername, requestPending, expulsions, pendingRequests, ...rest } = community;
+    const { creatorUsername, requestPending, invitationId, expulsions, pendingRequests, ...rest } =
+      community;
     const isAdmin = rest.myRole === 'admin' || rest.myRole === 'main_admin';
     return {
       ...withImage(rest),
       creator: creatorUsername ? { username: creatorUsername } : null,
       entry: viewerId
-        ? entryOf({ access: rest.access, role: rest.myRole, requestPending, expulsions })
+        ? entryOf({
+            access: rest.access,
+            role: rest.myRole,
+            requestPending,
+            invitationId,
+            expulsions,
+          })
         : null,
+      // HU-31: si tiene una invitación pendiente, para aceptarla o rechazarla desde aquí.
+      invitationId: invitationId ?? null,
       pendingRequests: isAdmin ? (pendingRequests ?? 0) : null,
     };
   }

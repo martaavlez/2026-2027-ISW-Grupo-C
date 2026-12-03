@@ -23,6 +23,9 @@ const FIND = `
          EXISTS (SELECT 1 FROM community_requests r
                   WHERE r.community_id = c.id AND r.user_id = $2 AND r.status = 'pending'
                     AND r.kind = 'request') AS "requestPending",
+         (SELECT r.id::text FROM community_requests r
+           WHERE r.community_id = c.id AND r.user_id = $2 AND r.status = 'pending'
+             AND r.kind = 'invitation') AS "invitationId",
          (SELECT count(*)::int FROM community_expulsions e
            WHERE e.community_id = c.id AND e.user_id = $2) AS expulsions,
          (SELECT count(*)::int FROM community_requests r JOIN users ru ON ru.id = r.user_id

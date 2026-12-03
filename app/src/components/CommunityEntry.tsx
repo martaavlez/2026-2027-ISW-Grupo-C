@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 
 import {
+  answerCommunityInvitation,
   joinCommunity,
   requestCommunityAccess,
   type Community,
@@ -14,7 +15,7 @@ import { Button } from './Button';
 /**
  * Para quien todavía no es miembro (RN-17): «Unirme» en una comunidad pública (HU-30) o
  * «Solicitar acceso» en una privada (HU-52). Si ya la ha pedido, se le dice; si le han expulsado
- * dos veces, ya no puede volver a pedirla.
+ * dos veces, ya no puede volver a pedirla. Con una invitación, la acepta o la rechaza (HU-31).
  */
 export function CommunityEntry({
   community,
@@ -55,8 +56,29 @@ export function CommunityEntry({
   }
 
   const entry = community.entry ?? null;
+  const invitationId = community.invitationId;
   return (
     <View style={styles.box}>
+      {entry === 'invited' && invitationId ? (
+        <>
+          <Text style={[styles.help, ink]}>Te han invitado a esta comunidad.</Text>
+          <View style={styles.row}>
+            <Button
+              label="Aceptar invitación"
+              variant="dark"
+              loading={busy}
+              onPress={() => run(() => answerCommunityInvitation(token, invitationId, true))}
+            />
+            <Button
+              label="Rechazar"
+              variant="secondary"
+              disabled={busy}
+              accessibilityLabel="Rechazar la invitación"
+              onPress={() => run(() => answerCommunityInvitation(token, invitationId, false))}
+            />
+          </View>
+        </>
+      ) : null}
       {entry === 'join' ? (
         <Button
           label="Unirme"
@@ -99,6 +121,7 @@ export function CommunityEntry({
 
 const styles = StyleSheet.create({
   box: { gap: 8, alignItems: 'flex-start', marginTop: 4 },
+  row: { flexDirection: 'row', gap: 10, flexWrap: 'wrap' },
   help: { fontFamily: fonts.body, fontSize: 15, maxWidth: 520 },
   status: {
     fontFamily: fonts.mono,

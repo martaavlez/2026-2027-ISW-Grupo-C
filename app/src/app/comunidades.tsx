@@ -1,8 +1,10 @@
-// Comunidades: las tuyas y todas las que hay, con «+ Crear comunidad» (HU-14).
+// Comunidades: las tuyas y todas las que hay, con «+ Crear comunidad» (HU-14). Arriba, las
+// invitaciones que has recibido, para aceptarlas o rechazarlas (HU-31).
 import { Link } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { CommunityInvitations } from '../components/CommunityInvitations';
 import { CommunityRow } from '../components/CommunityRow';
 import { useIsDesktop } from '../components/ItemPage';
 import { MoreButton } from '../components/MoreButton';
@@ -28,6 +30,8 @@ export default function CommunitiesScreen() {
   const [mine, setMine] = useState<CommunitySummary[]>([]);
   const [all, setAll] = useState<Page | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [version, setVersion] = useState(0);
+  const reload = useCallback(() => setVersion((value) => value + 1), []);
 
   useEffect(() => {
     let active = true;
@@ -44,7 +48,7 @@ export default function CommunitiesScreen() {
     return () => {
       active = false;
     };
-  }, [token]);
+  }, [token, version]);
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>
@@ -75,6 +79,7 @@ export default function CommunitiesScreen() {
             .
           </Text>
         )}
+        {token ? <CommunityInvitations token={token} onAnswered={reload} /> : null}
         {mine.length > 0 ? (
           <Section title="TUS COMUNIDADES" count={mine.length}>
             {mine.map((community) => (

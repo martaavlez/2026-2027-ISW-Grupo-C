@@ -1,6 +1,10 @@
 // Pruebas unitarias de HU-30, HU-52, HU-54 y HU-53 (entrar y salir de una comunidad), con el
 // repositorio sustituido.
-const { createMembershipService, entryOf } = require('../../src/communities/membership-service');
+const {
+  createMembershipService,
+  entryOf,
+  parseReason,
+} = require('../../src/communities/membership-service');
 
 const PUBLIC = { access: 'public', role: null, requestPending: false, expulsions: 0 };
 const PRIVATE = { ...PUBLIC, access: 'private' };
@@ -14,6 +18,14 @@ function serviceWith(overrides = {}, entry = PUBLIC) {
     findPending: jest.fn().mockResolvedValue([]),
     answer: jest.fn().mockResolvedValue(true),
     leave: jest.fn().mockResolvedValue(true),
+    findMembers: jest.fn().mockResolvedValue([]),
+    findUserId: jest.fn().mockResolvedValue('8'),
+    invite: jest.fn().mockResolvedValue('invited'),
+    findMyInvitations: jest.fn().mockResolvedValue([]),
+    answerInvitation: jest.fn().mockResolvedValue('9'),
+    setRole: jest.fn().mockResolvedValue('done'),
+    findRole: jest.fn(async (_communityId, userId) => (userId === '7' ? 'main_admin' : 'member')),
+    expel: jest.fn().mockResolvedValue('done'),
     ...overrides,
   };
   return { service: createMembershipService({ memberships }), memberships };
@@ -27,6 +39,8 @@ test('test_RN_17_entryOf_saysHowYouCanGetIn', () => {
   // Tras una expulsión, también en una pública hay que pedirlo; tras dos, ya no se puede.
   expect(entryOf({ ...PUBLIC, expulsions: 1 })).toBe('request');
   expect(entryOf({ ...PUBLIC, expulsions: 2 })).toBe('banned');
+  // Con una invitación pendiente, se acepta o se rechaza.
+  expect(entryOf({ ...PRIVATE, invitationId: '5' })).toBe('invited');
 });
 
 describe('HU-30 · Unirse a una comunidad pública', () => {
@@ -150,5 +164,147 @@ describe('HU-53 · Abandonar una comunidad', () => {
     const outsider = serviceWith({ leave: jest.fn().mockResolvedValue(false) });
     await expect(outsider.service.leave('7', '9')).rejects.toMatchObject({ status: 400 });
     await expect(serviceWith().service.leave(null, '9')).rejects.toMatchObject({ status: 401 });
+  });
+});
+
+describe('HU-31 · Invitar a una comunidad', () => {
+  test('test_PA_31_01_adminInvites_andTheInviteeAcceptsOrRejects', async () => {
+    const { service, memberships } = serviceWith();
+    await expect(service.invite('7', '9', { username: 'bea' })).resolves.toEqual({ invited: true });
+    expect(memberships.findUserId).toHaveBeenCalledWith('bea', '7');
+    expect(memberships.invite).toHaveBeenCalledWith('9', '8');
+
+    await expect(service.answerInvitation('8', '5', true)).resolves.toEqual({
+      role: 'member',
+      communityId: '9',
+    });
+    await expect(service.answerInvitation('8', '5', false)).resolves.toEqual({
+      status: 'rejected',
+      communityId: '9',
+    });
+    expect(memberships.answerInvitation).toHaveBeenCalledWith('5', '8', true);
+  });
+
+  test('test_invite_memberPendingUnknownOrNotAdmin_isRejected', async () => {
+    const member = serviceWith({ invite: jest.fn().mockResolvedValue('member') });
+    await expect(member.service.invite('7', '9', { username: 'bea' })).rejects.toMatchObject({
+      status: 409,
+      errors: { username: 'Ya es miembro de la comunidad.' },
+    });
+    const pending = serviceWith({ invite: jest.fn().mockResolvedValue('pending') });
+    await expect(pending.service.invite('7', '9', { username: 'bea' })).rejects.toMatchObject({
+      status: 409,
+    });
+    const unknown = serviceWith({ findUserId: jest.fn().mockResolvedValue(null) });
+    await expect(unknown.service.invite('7', '9', { username: 'nadie' })).rejects.toMatchObject({
+      status: 404,
+    });
+    await expect(serviceWith().service.invite('7', '9', { username: '<b>' })).rejects.toMatchObject(
+      { status: 404 },
+    );
+    const notAdmin = serviceWith({ isAdmin: jest.fn().mockResolvedValue(false) });
+    await expect(notAdmin.service.invite('7', '9', { username: 'bea' })).rejects.toMatchObject({
+      status: 400,
+    });
+  });
+
+  test('test_invited_joiningOrRequesting_acceptsTheInvitation', async () => {
+    const entry = { ...PRIVATE, invitationId: '5' };
+    const { service, memberships } = serviceWith({}, entry);
+    await expect(service.join('8', '9')).resolves.toMatchObject({ role: 'member' });
+    await expect(service.requestAccess('8', '9')).resolves.toMatchObject({ role: 'member' });
+    expect(memberships.answerInvitation).toHaveBeenCalledWith('5', '8', true);
+  });
+
+  test('test_answeredInvitation_isGone_andListCleansImages', async () => {
+    const gone = serviceWith({ answerInvitation: jest.fn().mockResolvedValue(null) });
+    await expect(gone.service.answerInvitation('8', '5', true)).rejects.toMatchObject({
+      status: 404,
+    });
+    const { service } = serviceWith({
+      findMyInvitations: jest.fn().mockResolvedValue([{ id: '5', imageUrl: 'javascript:x' }]),
+    });
+    await expect(service.listMyInvitations('8')).resolves.toEqual({
+      items: [{ id: '5', imageUrl: null }],
+    });
+    await expect(service.listMyInvitations(null)).rejects.toMatchObject({ status: 401 });
+  });
+});
+
+describe('HU-55 · Nombrar administrador y HU-32 · Expulsar a un miembro', () => {
+  test('test_PA_55_01_adminNamesAnAdmin_onlyMainAdminRemovesIt', async () => {
+    const { service, memberships } = serviceWith();
+    await expect(service.setAdmin('7', '9', 'bea', true)).resolves.toEqual({ role: 'admin' });
+    await expect(service.setAdmin('7', '9', 'bea', false)).resolves.toEqual({ role: 'member' });
+    expect(memberships.setRole).toHaveBeenCalledWith('9', '8', 'admin');
+
+    const plainAdmin = serviceWith({ findRole: jest.fn().mockResolvedValue('admin') });
+    await expect(plainAdmin.service.setAdmin('7', '9', 'bea', false)).rejects.toMatchObject({
+      status: 400,
+      errors: {
+        form: 'Solo el administrador principal puede quitar el rol o expulsar a otro administrador.',
+      },
+    });
+  });
+
+  test('test_PA_32_04_RN_24_nobodyTouchesTheCreator_norThemselves', async () => {
+    const creator = serviceWith({
+      findRole: jest.fn(async (_c, userId) => (userId === '7' ? 'admin' : 'main_admin')),
+    });
+    const form =
+      'Nadie puede expulsar al creador de la comunidad ni quitarle el rol de administrador.';
+    await expect(creator.service.setAdmin('7', '9', 'ana', false)).rejects.toMatchObject({
+      errors: { form },
+    });
+    await expect(creator.service.expel('7', '9', 'ana', { reason: 'Spam' })).rejects.toMatchObject({
+      errors: { form },
+    });
+    const self = serviceWith({ findUserId: jest.fn().mockResolvedValue('7') });
+    await expect(self.service.expel('7', '9', 'yo_mismo', { reason: 'x' })).rejects.toMatchObject({
+      errors: { form: 'No puedes hacerlo contigo.' },
+    });
+  });
+
+  test('test_PA_32_01_expelWithReason_andOnlyMainAdminExpelsAdmins', async () => {
+    const { service, memberships } = serviceWith();
+    await expect(service.expel('7', '9', 'bea', { reason: ' Spam repetido ' })).resolves.toEqual({
+      expelled: true,
+    });
+    expect(memberships.expel).toHaveBeenCalledWith('9', '8', {
+      expelledBy: '7',
+      reason: 'Spam repetido',
+    });
+
+    const adminVsAdmin = serviceWith({ findRole: jest.fn().mockResolvedValue('admin') });
+    await expect(
+      adminVsAdmin.service.expel('7', '9', 'bea', { reason: 'x' }),
+    ).rejects.toMatchObject({ status: 400 });
+    const notMember = serviceWith({
+      findRole: jest.fn(async (_c, userId) => (userId === '7' ? 'main_admin' : null)),
+    });
+    await expect(notMember.service.expel('7', '9', 'bea', { reason: 'x' })).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  test('test_PA_32_01_reason_isRequiredShortAndPlainText', () => {
+    expect(parseReason('  Insultos  ')).toBe('Insultos');
+    expect(() => parseReason('  ')).toThrow(
+      expect.objectContaining({ errors: { reason: 'Indica el motivo de la expulsión.' } }),
+    );
+    expect(() => parseReason('x'.repeat(301))).toThrow(expect.objectContaining({ status: 400 }));
+    expect(() => parseReason('a\u0000b')).toThrow(expect.objectContaining({ status: 400 }));
+    expect(() => parseReason(42)).toThrow(expect.objectContaining({ status: 400 }));
+  });
+
+  test('test_members_privateOnlyForMembers', async () => {
+    const outsider = serviceWith({}, PRIVATE);
+    await expect(outsider.service.listMembers('8', '9')).rejects.toMatchObject({ status: 400 });
+    const visitor = serviceWith({
+      findMembers: jest.fn().mockResolvedValue([{ username: 'ana', photoUrl: 'javascript:x' }]),
+    });
+    await expect(visitor.service.listMembers(null, '9')).resolves.toEqual({
+      items: [{ username: 'ana', photoUrl: null }],
+    });
   });
 });
