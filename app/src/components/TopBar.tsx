@@ -1,20 +1,36 @@
 import { Link } from 'expo-router';
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 
 import { fonts, useColors } from '../theme';
 import { Logo } from './Logo';
 
+// En pantallas estrechas no cabe todo: INICIO se quita (HERTZ también lleva al inicio).
+const NARROW_WIDTH = 420;
+
 /**
- * Barra superior: HERTZ a la izquierda; a la derecha la lupa del buscador (HU-03) y el avatar.
- * Sin sesión (visitante), en lugar del avatar sale «CREAR CUENTA».
- * COMUNIDAD lleva a las comunidades (HU-14); INICIO y DESCUBRIR se añaden con sus HU.
+ * Barra superior: HERTZ a la izquierda, que lleva al inicio; a la derecha la lupa del buscador
+ * (HU-03) y el avatar. Sin sesión (visitante), en lugar del avatar sale «CREAR CUENTA».
+ * INICIO lleva a la página principal (HU-12 y HU-28) y COMUNIDAD a las comunidades (HU-14);
+ * DESCUBRIR se añade con su HU.
  */
 export function TopBar({ userName }: { userName?: string }) {
   const colors = useColors();
+  const { width } = useWindowDimensions();
+  // Con sesión, el inicio es tu página principal; sin ella, la entrada lleva a iniciar sesión.
+  const home = userName ? '/inicio' : '/';
   return (
     <View style={[styles.bar, { borderBottomColor: colors.ink }]}>
-      <Logo />
+      <Link href={home} asChild>
+        <Pressable accessibilityRole="link" accessibilityLabel="Ir al inicio" hitSlop={8}>
+          <Logo />
+        </Pressable>
+      </Link>
       <View style={styles.right}>
+        {userName && width >= NARROW_WIDTH ? (
+          <Link href="/inicio" style={[styles.navLink, { color: colors.ink }]}>
+            INICIO
+          </Link>
+        ) : null}
         <Link href="/comunidades" style={[styles.navLink, { color: colors.ink }]}>
           COMUNIDAD
         </Link>
