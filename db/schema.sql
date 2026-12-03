@@ -29,7 +29,8 @@ CREATE TYPE report_status      AS ENUM ('pending', 'accepted', 'rejected');
 CREATE TYPE activity_type      AS ENUM ('review', 'favorite', 'board_created', 'board_item_added', 'personal_ranking');
 CREATE TYPE notification_type  AS ENUM ('new_follower', 'friend_request', 'friend_accepted', 'community_invitation',
                                         'access_request', 'access_response', 'community_deleted', 'community_expulsion',
-                                        'board_updated', 'community_report', 'report_resolved');
+                                        'board_updated', 'community_report', 'report_resolved',
+                                        'post_removed');                    -- HU-39
 CREATE TYPE ranking_kind       AS ENUM ('songs', 'albums');
 CREATE TYPE import_status      AS ENUM ('running', 'success', 'failed');
 
@@ -357,6 +358,7 @@ CREATE TABLE community_posts (
     CHECK (num_nonnulls(song_id, album_id) <= 1),
     CHECK (body IS NOT NULL OR song_id IS NOT NULL OR album_id IS NOT NULL)
 );
+CREATE INDEX community_posts_by_community ON community_posts (community_id, created_at DESC);
 
 CREATE TABLE reports (
     id           BIGSERIAL PRIMARY KEY,
