@@ -42,6 +42,12 @@ jest.mock('../services/api', () => ({
   removeReview: jest.fn(),
   setFavorite: jest.fn(),
 }));
+// HU-44 · Los rankings personales tienen sus propias pruebas (personal-rankings.test.tsx).
+jest.mock('../services/rankings-api', () => ({
+  getAlbumRankings: jest.fn(() =>
+    Promise.resolve({ ok: true, data: { canCreate: true, minSongs: 3, mine: null, items: [] } }),
+  ),
+}));
 
 const review = (id: string, overrides: Partial<Review> = {}): Review => ({
   id,

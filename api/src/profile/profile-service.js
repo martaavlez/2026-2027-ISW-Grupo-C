@@ -36,6 +36,8 @@ function createProfileService({ profiles, favorites, friends = NO_FRIENDS }) {
       },
       favorites: favoritesVisible ? await previewFavorites(favorites, content.user.id) : null,
       boards: content.boards.map(withCover),
+      // HU-44 · Sus rankings personales, en la pestaña Reseñas (RN-08).
+      rankings: (content.rankings ?? []).map(withCover),
     };
   }
 

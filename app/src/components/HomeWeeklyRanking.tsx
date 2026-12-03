@@ -8,9 +8,9 @@ import { fonts, useColors } from '../theme';
 import { Thumb } from './SearchResultList';
 
 /**
- * Ranking semanal (RN-19): lo mejor valorado de los últimos 7 días, álbumes o canciones. En la
- * página principal sale en lugar de las recomendaciones mientras no hay datos para calcularlas
- * (HU-12 · PA-12-02 y PA-12-03).
+ * HU-15 · Ranking semanal (RN-19): los 10 álbumes y las 10 canciones mejor valorados de los
+ * últimos 7 días. Sale siempre en la página principal, bajo las recomendaciones (y en su lugar
+ * mientras no hay datos para calcularlas, HU-12 · PA-12-02 y PA-12-03).
  */
 export function HomeWeeklyRanking({ ranking }: { ranking: WeeklyRanking }) {
   const colors = useColors();

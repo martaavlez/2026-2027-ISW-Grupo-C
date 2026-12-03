@@ -1,5 +1,6 @@
 // Llamadas a la API de Hertz.
 import { API_URL } from './api-url';
+import type { ProfileRanking } from './rankings-api';
 
 export { API_URL };
 
@@ -517,6 +518,8 @@ export type OwnProfile = {
   reviews: Page<ProfileReview>;
   favorites: Favorites;
   boards: ProfileBoard[];
+  /** HU-44 · Sus rankings personales, en la pestaña Reseñas. */
+  rankings?: ProfileRanking[];
 };
 
 /** Tu perfil: información, contadores y las carpetas Reseñas, Favoritos y Tableros. */

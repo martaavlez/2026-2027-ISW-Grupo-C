@@ -15,6 +15,7 @@ import { FavoritesFolder } from './FavoritesFolder';
 import { FolderTabs } from './FolderTabs';
 import { NewBoard } from './NewBoard';
 import { useIsDesktop } from './ItemPage';
+import { ProfileRankings } from './ProfileRankings';
 import { ProfileReviews } from './ProfileReviews';
 import { UserPhoto } from './UserPhoto';
 import { Worm } from './Worm';
@@ -156,6 +157,9 @@ export function ProfileView({
         active={folder}
         onChange={(key) => onFolderChange(key as ProfileFolder)}
       >
+        {folder === 'resenas' ? (
+          <ProfileRankings rankings={profile.rankings ?? []} own={own} />
+        ) : null}
         {folder === 'resenas' ? (
           <ProfileReviews
             reviews={profile.reviews}

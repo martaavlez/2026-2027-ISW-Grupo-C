@@ -35,6 +35,10 @@ const { createMembershipRouter } = require('./routes/memberships');
 const { createPostRouter } = require('./routes/posts');
 const { createPostRepository } = require('./posts/post-repository');
 const { createPostService } = require('./posts/post-service');
+const { createRankingRouter } = require('./routes/rankings');
+const { createPersonalRankingRepository } = require('./rankings/personal-ranking-repository');
+const { createRankingService } = require('./rankings/ranking-service');
+const { createWeeklyRankingRepository } = require('./rankings/weekly-ranking-repository');
 const { createCatalogRouter } = require('./routes/catalog');
 const { createFavoriteRouter } = require('./routes/favorites');
 const { createBlockRouter } = require('./routes/blocks');
@@ -111,6 +115,10 @@ function createDefaultServices(db) {
       memberships: createMembershipRepository(db.pool),
     }),
     postService: createPostService({ posts: createPostRepository(db.pool) }),
+    rankingService: createRankingService({
+      weekly: createWeeklyRankingRepository(db.pool),
+      personal: createPersonalRankingRepository(db.pool),
+    }),
     ratingService: createRatingService({ ratings, catalog }),
     reviewService: createReviewService({ reviews, catalog }),
     searchService: createSearchService({ searchRepository: createSearchRepository(db.pool) }),
@@ -165,6 +173,7 @@ function createApp({
   reportLimit,
   communityChangesLimit,
   postChangesLimit,
+  rankingChangesLimit,
   profileChangesLimit,
   boardChangesLimit,
 }) {
@@ -198,6 +207,7 @@ function createApp({
       '/boards',
       '/reviews',
       '/communities',
+      '/rankings',
     ],
     createLimiter(readRateLimit, 'Demasiadas peticiones. Espera un momento y vuelve a probar.'),
     optionalViewer(services.resolveViewer ?? visitorOnly),
@@ -215,6 +225,7 @@ function createApp({
   app.use(createCommunityRouter(services.communityService, communityChangesLimit));
   app.use(createMembershipRouter(services.membershipService, communityChangesLimit));
   app.use(createPostRouter(services.postService, postChangesLimit));
+  app.use(createRankingRouter(services.rankingService, rankingChangesLimit));
   app.use(createAccountRouter(services.accountService, profileChangesLimit));
   app.use(createBoardRouter(services.boardService, boardChangesLimit));
   app.use(createHomeRouter(services));

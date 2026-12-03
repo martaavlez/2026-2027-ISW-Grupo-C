@@ -3,7 +3,11 @@
 // `levels` son los niveles de privacidad que puede ver quien mira (RN-08): todos en el perfil
 // propio, público y solo amigos si es amigo, y solo lo público si no lo es.
 
+const { createPersonalRankingRepository } = require('../rankings/personal-ranking-repository');
+
 const ALL_LEVELS = ['public', 'friends', 'private'];
+// HU-44 · Rankings personales que se enseñan en la pestaña Reseñas.
+const RANKINGS_SHOWN = 50;
 
 const USER = `
   SELECT id::text AS id, name, username, bio, photo_url AS "photoUrl", companion
@@ -79,19 +83,28 @@ const MY_BOARDS = `
    ORDER BY b.created_at DESC, b.id DESC`;
 
 function createProfileRepository(pool) {
+  const rankings = createPersonalRankingRepository(pool);
+
   /** Una página de sus reseñas y valoraciones que se pueden ver, de la más reciente a la más antigua. */
   async function findReviews(userId, { limit, offset, levels = ALL_LEVELS }) {
     return (await pool.query(MY_REVIEWS, [userId, limit, offset, levels])).rows;
   }
 
-  /** Contadores, primera página de reseñas y tableros de un usuario, filtrados por `levels`. */
+  /** Contadores, primera página de reseñas, tableros y rankings personales de un usuario, filtrados por `levels`. */
   async function findContent(user, { reviewsLimit, levels }) {
-    const [counts, reviews, boards] = await Promise.all([
+    const [counts, reviews, boards, personalRankings] = await Promise.all([
       pool.query(COUNTS, [user.id, levels]),
       findReviews(user.id, { limit: reviewsLimit, offset: 0, levels }),
       pool.query(MY_BOARDS, [user.id, levels]),
+      rankings.findOfUser(user.id, levels, RANKINGS_SHOWN),
     ]);
-    return { user, counts: counts.rows[0], reviews, boards: boards.rows };
+    return {
+      user,
+      counts: counts.rows[0],
+      reviews,
+      boards: boards.rows,
+      rankings: personalRankings,
+    };
   }
 
   /** Su perfil con la primera página de reseñas, o null si la cuenta ya no existe o está suspendida. */

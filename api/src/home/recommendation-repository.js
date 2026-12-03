@@ -109,4 +109,4 @@ function createRecommendationRepository(pool) {
   return { findTaste, findCandidates, findWeeklyRanking };
 }
 
-module.exports = { createRecommendationRepository };
+module.exports = { createRecommendationRepository, ARTIST_NAMES };
