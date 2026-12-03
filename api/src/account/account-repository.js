@@ -1,3 +1,5 @@
+const { recalculateAverage } = require('../ratings/rating-repository');
+
 // HU-45 · Editar mi perfil: nombre, biografía y foto del usuario (RI-01). HU-60 · Su compañero.
 // Consultas fijas con parámetros; $1 es siempre el usuario del token.
 
@@ -31,6 +33,33 @@ const UPDATE_COMPANION = `
    WHERE id = $1 AND status = 'active'
   RETURNING companion`;
 
+// ---------- HU-19 · Eliminar mi cuenta ----------
+
+const PASSWORD_HASH = `SELECT password_hash AS "passwordHash" FROM users WHERE id = $1 AND status = 'active'`;
+
+// Sus comunidades en las que es administrador, con cuántos administradores más tienen.
+const ADMIN_OF = `
+  SELECT m.community_id, m.role, c.name,
+         (SELECT o.user_id FROM community_memberships o
+           WHERE o.community_id = m.community_id AND o.user_id <> m.user_id
+             AND o.role IN ('admin', 'main_admin')
+           ORDER BY o.joined_at, o.user_id LIMIT 1) AS next_admin
+    FROM community_memberships m JOIN communities c ON c.id = m.community_id
+   WHERE m.user_id = $1 AND m.role IN ('admin', 'main_admin')
+     FOR UPDATE OF m`;
+
+// RN-24: si era el administrador principal, lo pasa a ser el administrador más antiguo.
+const PROMOTE = `
+  UPDATE community_memberships SET role = 'main_admin' WHERE community_id = $1 AND user_id = $2`;
+
+// Los discos y canciones que valoró: al borrarse sus reseñas hay que recalcular su media (RN-07).
+const RATED = `
+  SELECT album_id, song_id FROM reviews WHERE author_id = $1 AND status = 'visible'`;
+
+// RN-23: con la cuenta se borra en cascada todo lo suyo (reseñas, rankings, tableros, favoritos,
+// membresías, seguimientos, amistades, bloqueos, avisos…).
+const DELETE_USER = `DELETE FROM users WHERE id = $1 AND role = 'user'`;
+
 function createAccountRepository(pool) {
   /** Cambia el nombre y la biografía. null si la cuenta ya no está activa. */
   async function updateProfile(userId, { name, bio }) {
@@ -56,7 +85,53 @@ function createAccountRepository(pool) {
     return (await pool.query(UPDATE_COMPANION, [userId, companion])).rows[0]?.companion ?? null;
   }
 
-  return { updateProfile, savePhoto, removePhoto, findPhoto, updateCompanion };
+  async function findPasswordHash(userId) {
+    return (await pool.query(PASSWORD_HASH, [userId])).rows[0]?.passwordHash ?? null;
+  }
+
+  /**
+   * HU-19 · Borra la cuenta en una transacción. Devuelve { lastAdminOf: [nombres] } si es el único
+   * administrador de alguna comunidad (PA-19-02, no borra nada), { deleted: false } si no existe
+   * y { deleted: true } si la ha borrado.
+   */
+  async function deleteAccount(userId) {
+    const client = await pool.connect();
+    try {
+      await client.query('BEGIN');
+      const adminOf = (await client.query(ADMIN_OF, [userId])).rows;
+      const alone = adminOf.filter((community) => !community.next_admin);
+      if (alone.length > 0) {
+        await client.query('ROLLBACK');
+        return { lastAdminOf: alone.map((community) => community.name) };
+      }
+      const rated = (await client.query(RATED, [userId])).rows;
+      const deleted = (await client.query(DELETE_USER, [userId])).rowCount > 0;
+      // Después de borrarle, para no tener dos administradores principales a la vez.
+      for (const community of adminOf.filter((c) => c.role === 'main_admin')) {
+        await client.query(PROMOTE, [community.community_id, community.next_admin]);
+      }
+      for (const { album_id: albumId, song_id: songId } of rated) {
+        await recalculateAverage(client, albumId ? 'album' : 'song', albumId ?? songId);
+      }
+      await client.query('COMMIT');
+      return { deleted };
+    } catch (error) {
+      await client.query('ROLLBACK');
+      throw error;
+    } finally {
+      client.release();
+    }
+  }
+
+  return {
+    updateProfile,
+    savePhoto,
+    removePhoto,
+    findPhoto,
+    updateCompanion,
+    findPasswordHash,
+    deleteAccount,
+  };
 }
 
 module.exports = { createAccountRepository };

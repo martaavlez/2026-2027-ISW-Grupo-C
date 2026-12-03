@@ -1,7 +1,8 @@
 // HU-45 · Editar mi perfil (PA-45-01): foto, nombre y biografía. El usuario sale del token.
 // HU-60 · Elegir mi compañero: la variante del gusanillo de su perfil, que ven todos.
 const { UnauthorizedError } = require('../auth/auth-errors');
-const { NotFoundError, ValidationError } = require('../errors');
+const { verifyPassword } = require('../auth/password');
+const { ConflictError, NotFoundError, ValidationError } = require('../errors');
 
 const LOGIN_REQUIRED = 'Inicia sesión para editar tu perfil.';
 const NAME_MAX = 50;
@@ -116,11 +117,44 @@ function createAccountService({ accounts }) {
     return { companion: saved };
   }
 
-  return { updateProfile, updatePhoto, removePhoto, getPhoto, updateCompanion };
+  /**
+   * HU-19 · Elimina la cuenta de quien la pide, después de comprobar su contraseña. PA-19-02: si
+   * es el único administrador de alguna comunidad, antes tiene que nombrar a otro o eliminarla.
+   */
+  async function deleteAccount(viewerId, body) {
+    if (!viewerId) throw new UnauthorizedError('Inicia sesión para eliminar tu cuenta.');
+    const password = body?.password;
+    if (typeof password !== 'string' || password.length === 0) {
+      throw new ValidationError({ password: DELETE_MESSAGES.passwordMissing });
+    }
+    const hash = await accounts.findPasswordHash(viewerId);
+    if (!hash) throw new UnauthorizedError('Inicia sesión para eliminar tu cuenta.');
+    // bcrypt solo mira los primeros 72 bytes: una contraseña más larga nunca puede ser válida.
+    const matches = Buffer.byteLength(password) <= 72 && (await verifyPassword(password, hash));
+    if (!matches) throw new ValidationError({ password: DELETE_MESSAGES.passwordWrong });
+    const result = await accounts.deleteAccount(viewerId);
+    if (result.lastAdminOf) {
+      throw new ConflictError({
+        form: `${DELETE_MESSAGES.lastAdmin} ${result.lastAdminOf.map((name) => `«${name}»`).join(', ')}.`,
+      });
+    }
+    if (!result.deleted) throw new UnauthorizedError('Inicia sesión para eliminar tu cuenta.');
+    return { deleted: true };
+  }
+
+  return { updateProfile, updatePhoto, removePhoto, getPhoto, updateCompanion, deleteAccount };
 }
+
+const DELETE_MESSAGES = {
+  passwordMissing: 'Escribe tu contraseña para confirmar.',
+  passwordWrong: 'La contraseña no es correcta.',
+  lastAdmin:
+    'Eres el único administrador de estas comunidades. Antes de eliminar tu cuenta, nombra a otro administrador o elimínalas:',
+};
 
 module.exports = {
   createAccountService,
+  DELETE_MESSAGES,
   COMPANIONS,
   COMPANION_INVALID,
   parseProfile,

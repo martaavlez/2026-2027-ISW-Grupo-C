@@ -20,6 +20,7 @@ async function renderPanel(onChanged = jest.fn()) {
       onClose={jest.fn()}
       onExpired={jest.fn()}
       onChanged={onChanged}
+      onDeleted={jest.fn()}
     />,
   );
   await screen.findByText('NIVEL POR DEFECTO DE LO QUE PUBLIQUES');
@@ -76,6 +77,7 @@ test('test_errors_areShown_andExpiredSessionGoesToLogin', async () => {
       onClose={jest.fn()}
       onExpired={onExpired}
       onChanged={jest.fn()}
+      onDeleted={jest.fn()}
     />,
   );
   await fireEvent.press((await screen.findAllByRole('radio', { name: 'PRIVADO' }))[0]);

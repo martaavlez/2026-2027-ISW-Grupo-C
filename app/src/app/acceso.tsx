@@ -19,6 +19,7 @@ import { fonts, spacing, useColors } from '../theme';
 const NOTICES: Record<string, string> = {
   cerrada: 'Has cerrado sesión. Puedes seguir como visitante o volver a entrar.',
   caducada: 'Tu sesión ha caducado. Inicia sesión de nuevo.',
+  eliminada: 'Tu cuenta y todos tus datos se han eliminado. Gracias por haber pasado por Hertz.',
   suspendida: 'Tu cuenta está suspendida y se ha cerrado la sesión.',
 };
 
