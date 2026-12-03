@@ -1,10 +1,11 @@
-// HU-14 · Crear una comunidad (PA-14-01 y PA-14-02). Quien la crea sale siempre del token.
+// HU-14 · Crear una comunidad (PA-14-01 y PA-14-02), HU-29 · Editarla y HU-51 · Eliminarla.
+// Quien actúa sale siempre del token.
 const { detectImageType } = require('../account/account-service');
 const { UnauthorizedError } = require('../auth/auth-errors');
 const { parseId, safeImageUrl } = require('../catalog/catalog-service');
 const { ConflictError, NotFoundError, ValidationError } = require('../errors');
 const { parseOffset } = require('../favorites/favorite-service');
-const { MESSAGES, parseNewCommunity } = require('./community-rules');
+const { MESSAGES, parseCommunityChanges, parseNewCommunity } = require('./community-rules');
 
 const IMAGE_MAX_BYTES = 1024 * 1024;
 const PAGE_SIZE = 24;
@@ -12,6 +13,7 @@ const LOGIN_TO_CREATE = 'Inicia sesión para crear una comunidad.';
 const LOGIN_REQUIRED = 'Inicia sesión para continuar.';
 const UNAVAILABLE = 'Esta comunidad no existe.';
 const NOT_ADMIN = 'Solo los administradores de la comunidad pueden cambiar su imagen.';
+const ONLY_ADMINS = 'Solo los administradores de la comunidad pueden hacerlo.';
 const IMAGE_MESSAGES = {
   tooBig: 'La imagen puede ocupar como máximo 1 MB.',
   invalid: 'Elige una imagen JPEG, PNG o WebP.',
@@ -83,7 +85,32 @@ function createCommunityService({ communities }) {
     return image;
   }
 
-  return { create, get, list, listMine, updateImage, getImage };
+  /** Si no es administrador: 404 si la comunidad no existe y 400 si existe (RN-13, PA-29-02). */
+  async function notAdmin(id, viewerId) {
+    if (!(await communities.find(id, viewerId))) throw new NotFoundError(UNAVAILABLE);
+    throw new ValidationError({ form: ONLY_ADMINS });
+  }
+
+  /** HU-29 · PA-29-01: cambia su información; el nombre sigue sin poder repetirse (RN-16). */
+  async function update(viewerId, rawId, body) {
+    if (!viewerId) throw new UnauthorizedError(LOGIN_REQUIRED);
+    const id = communityId(rawId);
+    const changes = parseCommunityChanges(body);
+    const result = await communities.update(id, viewerId, changes);
+    if (result === null) await notAdmin(id, viewerId);
+    if (result === 'nameTaken') throw new ConflictError({ name: MESSAGES.nameTaken });
+    return get(viewerId, id);
+  }
+
+  /** HU-51 · PA-51-01: la elimina con sus publicaciones y avisa a sus miembros. */
+  async function remove(viewerId, rawId) {
+    if (!viewerId) throw new UnauthorizedError(LOGIN_REQUIRED);
+    const id = communityId(rawId);
+    if (!(await communities.remove(id, viewerId))) await notAdmin(id, viewerId);
+    return { deleted: true };
+  }
+
+  return { create, get, list, listMine, updateImage, getImage, update, remove };
 }
 
 module.exports = { createCommunityService, IMAGE_MESSAGES };

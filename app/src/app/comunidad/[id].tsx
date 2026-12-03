@@ -1,14 +1,18 @@
 // Página de una comunidad: imagen, nombre, acceso, miembros, descripción y normas (RI-13).
 // Tras crearla (HU-14) se llega aquí, y quien la creó aparece como su administrador principal.
+// Sus administradores pueden editarla (HU-29) y eliminarla después de confirmarlo (HU-51); el
+// resto de miembros no tiene esas opciones (PA-29-02).
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
+import { Button } from '../../components/Button';
+import { CommunityEditor } from '../../components/CommunityEditor';
 import { ItemStatus, useIsDesktop } from '../../components/ItemPage';
 import { TopBar } from '../../components/TopBar';
 import { ACCESS_LABELS, members, ROLE_LABELS } from '../../features/communities/format';
 import { imageUri } from '../../services/api-url';
-import { getCommunity, type Community } from '../../services/communities-api';
+import { deleteCommunity, getCommunity, type Community } from '../../services/communities-api';
 import { clearSession, getSession } from '../../services/session';
 import { fonts, spacing, useColors } from '../../theme';
 
@@ -29,6 +33,9 @@ export default function CommunityScreen() {
   const [state, setState] = useState<State>({ status: 'loading' });
   const [version, setVersion] = useState(0);
   const [imageFailed, setImageFailed] = useState(false);
+  const [panel, setPanel] = useState<'none' | 'edit' | 'delete'>('none');
+  const [deleting, setDeleting] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
 
   const onExpired = useCallback(() => {
     clearSession();
@@ -66,6 +73,19 @@ export default function CommunityScreen() {
 
   const community = state.community;
   const image = imageUri(community.imageUrl);
+  const isAdmin =
+    Boolean(token) && (community.myRole === 'admin' || community.myRole === 'main_admin');
+
+  async function confirmDelete() {
+    if (!token) return;
+    setDeleting(true);
+    setDeleteError(null);
+    const result = await deleteCommunity(token, community.id);
+    setDeleting(false);
+    if (result.ok) router.replace('/comunidades');
+    else if (result.needsLogin) onExpired();
+    else setDeleteError(String(result.errors.form));
+  }
   const size = desktop ? 220 : 140;
 
   return (
@@ -118,8 +138,59 @@ export default function CommunityScreen() {
               </Text>
             ) : null}
             <Text style={[styles.body, ink]}>{community.description}</Text>
+            {isAdmin && panel === 'none' ? (
+              <View style={styles.actions}>
+                <Button label="Editar" variant="secondary" onPress={() => setPanel('edit')} />
+                <Button
+                  label="Eliminar comunidad"
+                  variant="secondary"
+                  onPress={() => {
+                    setDeleteError(null);
+                    setPanel('delete');
+                  }}
+                />
+              </View>
+            ) : null}
           </View>
         </View>
+        {isAdmin && panel === 'edit' && token ? (
+          <CommunityEditor
+            community={community}
+            token={token}
+            onCancel={() => setPanel('none')}
+            onExpired={onExpired}
+            onSaved={(saved) => {
+              setImageFailed(false);
+              setState({ status: 'ready', community: saved });
+              setPanel('none');
+            }}
+          />
+        ) : null}
+        {isAdmin && panel === 'delete' ? (
+          <View style={[styles.confirm, { borderColor: colors.ink }]}>
+            <Text accessibilityRole="header" style={[styles.mono, ink]}>
+              ¿ELIMINAR LA COMUNIDAD?
+            </Text>
+            <Text style={[styles.body, ink]}>
+              Se borrarán sus publicaciones y dejará de existir para todos. Sus miembros recibirán
+              un aviso. No se puede deshacer.
+            </Text>
+            {deleteError ? (
+              <Text accessibilityRole="alert" style={[styles.body, { color: colors.accentText }]}>
+                {deleteError}
+              </Text>
+            ) : null}
+            <View style={styles.actions}>
+              <Button
+                label="Cancelar"
+                variant="secondary"
+                disabled={deleting}
+                onPress={() => setPanel('none')}
+              />
+              <Button label="Sí, eliminar" loading={deleting} onPress={confirmDelete} />
+            </View>
+          </View>
+        ) : null}
         {community.rules ? (
           <View style={[styles.rules, { borderColor: colors.ink }]}>
             <Text accessibilityRole="header" style={[styles.mono, ink]}>
@@ -154,4 +225,6 @@ const styles = StyleSheet.create({
   },
   body: { fontFamily: fonts.body, fontSize: 16, lineHeight: 24, maxWidth: 720 },
   rules: { borderTopWidth: 2, paddingTop: 16, gap: 8, maxWidth: 760 },
+  actions: { flexDirection: 'row', gap: 10, flexWrap: 'wrap', marginTop: 4 },
+  confirm: { borderWidth: 2, padding: 16, gap: 10, maxWidth: 620 },
 });

@@ -5,7 +5,8 @@ const { rateLimit } = require('express-rate-limit');
 const { ValidationError } = require('../errors');
 const { IMAGE_MESSAGES } = require('../communities/community-service');
 
-// Contra el abuso: como mucho 20 cambios por IP cada 15 minutos (crear comunidades o su imagen).
+// Contra el abuso: como mucho 20 cambios por IP cada 15 minutos (crear, editar o eliminar
+// comunidades, o cambiar su imagen).
 const COMMUNITY_CHANGES_LIMIT = { windowMs: 15 * 60 * 1000, limit: 20 };
 const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
 
@@ -13,6 +14,7 @@ const IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
  * Comunidades. Quien actúa sale siempre del token.
  * HU-14 · POST /communities y PUT /communities/:id/image (la imagen, como imagen de 1 MB como máximo).
  * GET /communities, GET /communities/:id, GET /communities/:id/image y GET /me/communities.
+ * HU-29 · PATCH /communities/:id        HU-51 · DELETE /communities/:id
  */
 function createCommunityRouter(communityService, limit = COMMUNITY_CHANGES_LIMIT) {
   const router = express.Router();
@@ -35,6 +37,12 @@ function createCommunityRouter(communityService, limit = COMMUNITY_CHANGES_LIMIT
   });
   router.get('/communities/:id', async (req, res) => {
     res.json(await communityService.get(req.viewerId, req.params.id));
+  });
+  router.patch('/communities/:id', limiter, async (req, res) => {
+    res.json(await communityService.update(req.viewerId, req.params.id, req.body));
+  });
+  router.delete('/communities/:id', limiter, async (req, res) => {
+    res.json(await communityService.remove(req.viewerId, req.params.id));
   });
   router.put('/communities/:id/image', limiter, (req, res, next) => {
     imageBody(req, res, (error) => {

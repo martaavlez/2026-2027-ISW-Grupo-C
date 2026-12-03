@@ -1,4 +1,5 @@
-// HU-14 · Crear una comunidad, y consultarlas. Quien la crea lo saca la API del token.
+// HU-14 · Crear una comunidad, y consultarlas. HU-29 · Editarla y HU-51 · Eliminarla.
+// Quien actúa lo saca la API del token.
 import { API_URL } from './api-url';
 import type { FieldErrors } from './api';
 
@@ -101,4 +102,35 @@ export function getCommunities(token?: string, offset = 0, fetchFn: typeof fetch
 
 export function getMyCommunities(token: string, fetchFn: typeof fetch = fetch) {
   return send<{ items: CommunitySummary[] }>('/me/communities', { method: 'GET' }, token, fetchFn);
+}
+
+export type CommunityChanges = Partial<{
+  name: string;
+  description: string;
+  rules: string;
+  access: CommunityAccess;
+}>;
+
+/** HU-29 · PA-29-01: cambia su información. Solo sus administradores (RN-13). */
+export function updateCommunity(
+  token: string,
+  id: string,
+  changes: CommunityChanges,
+  fetchFn: typeof fetch = fetch,
+) {
+  return send<Community>(
+    communityPath(id),
+    {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(changes),
+    },
+    token,
+    fetchFn,
+  );
+}
+
+/** HU-51 · PA-51-01: la elimina con sus publicaciones; sus miembros reciben un aviso. */
+export function deleteCommunity(token: string, id: string, fetchFn: typeof fetch = fetch) {
+  return send<{ deleted: true }>(communityPath(id), { method: 'DELETE' }, token, fetchFn);
 }

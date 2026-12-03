@@ -20,6 +20,7 @@ const MESSAGES = {
   rulesTooLong: `Las normas pueden tener como máximo ${RULES_MAX} caracteres.`,
   textInvalid: 'El texto tiene caracteres no válidos.',
   access: 'Elige si la comunidad es pública o privada.',
+  nothingToChange: 'No hay nada que cambiar.',
 };
 
 const length = (text) => [...text].length;
@@ -43,15 +44,17 @@ function checkText(value, { required, max, requiredMessage, tooLongMessage }, fi
   return text;
 }
 
-/** HU-14 · PA-14-01: nombre, descripción, normas (opcional) y tipo de acceso. */
-function parseNewCommunity(body = {}) {
-  const errors = {};
-  const name = typeof body.name === 'string' ? body.name.trim() : '';
+function checkName(value, errors) {
+  const name = typeof value === 'string' ? value.trim() : '';
   if (!name) errors.name = MESSAGES.nameRequired;
   else if (length(name) > NAME_MAX) errors.name = MESSAGES.nameTooLong;
   else if (NAME_CONTROL.test(name)) errors.name = MESSAGES.nameInvalid;
-  const description = checkText(
-    body.description,
+  return name;
+}
+
+const checkDescription = (value, errors) =>
+  checkText(
+    value,
     {
       required: true,
       max: DESCRIPTION_MAX,
@@ -61,15 +64,46 @@ function parseNewCommunity(body = {}) {
     'description',
     errors,
   );
-  const rules = checkText(
-    body.rules,
+
+const checkRules = (value, errors) =>
+  checkText(
+    value,
     { required: false, max: RULES_MAX, tooLongMessage: MESSAGES.rulesTooLong },
     'rules',
     errors,
   );
+
+/** HU-14 · PA-14-01: nombre, descripción, normas (opcional) y tipo de acceso. */
+function parseNewCommunity(body = {}) {
+  const errors = {};
+  const name = checkName(body.name, errors);
+  const description = checkDescription(body.description, errors);
+  const rules = checkRules(body.rules, errors);
   if (!ACCESS.includes(body.access)) errors.access = MESSAGES.access;
   if (Object.keys(errors).length > 0) throw new ValidationError(errors);
   return { name, description, rules, access: body.access };
 }
 
-module.exports = { parseNewCommunity, MESSAGES };
+/**
+ * HU-29 · PA-29-01: solo lo que llega cambia (nombre, descripción, normas o tipo de acceso), con
+ * las mismas reglas que al crearla. Unas normas vacías se quitan.
+ */
+function parseCommunityChanges(body = {}) {
+  const errors = {};
+  const changes = {};
+  if (body.name !== undefined) changes.name = checkName(body.name, errors);
+  if (body.description !== undefined) {
+    changes.description = checkDescription(body.description, errors);
+  }
+  if (body.rules !== undefined) changes.rules = checkRules(body.rules, errors);
+  if (body.access !== undefined) {
+    if (ACCESS.includes(body.access)) changes.access = body.access;
+    else errors.access = MESSAGES.access;
+  }
+  if (Object.keys(errors).length > 0) throw new ValidationError(errors);
+  if (Object.keys(changes).length === 0)
+    throw new ValidationError({ form: MESSAGES.nothingToChange });
+  return changes;
+}
+
+module.exports = { parseNewCommunity, parseCommunityChanges, MESSAGES };
