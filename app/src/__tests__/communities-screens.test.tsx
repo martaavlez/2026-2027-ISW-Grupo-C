@@ -1,4 +1,4 @@
-// HU-14 · Crear una comunidad, desde la app.
+// HU-14 · Crear una comunidad, HU-29 · Editarla y HU-51 · Eliminarla, desde la app.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import CommunitiesScreen from '../app/comunidades';
@@ -7,10 +7,13 @@ import NewCommunityScreen from '../app/comunidad/nueva';
 import { pickPhoto } from '../features/profile/pickPhoto';
 import {
   createCommunity,
+  deleteCommunity,
   getCommunities,
   getCommunity,
   getMyCommunities,
+  updateCommunity,
   uploadCommunityImage,
+  type Community,
 } from '../services/communities-api';
 import { clearSession, saveSession } from '../services/session';
 
@@ -30,6 +33,8 @@ jest.mock('../services/communities-api', () => ({
   getCommunity: jest.fn(),
   getCommunities: jest.fn(),
   getMyCommunities: jest.fn(),
+  updateCommunity: jest.fn(),
+  deleteCommunity: jest.fn(),
 }));
 jest.mock('../features/profile/pickPhoto', () => ({ pickPhoto: jest.fn() }));
 
@@ -181,4 +186,136 @@ test('test_communitiesList_mineAndAll_withCreateButton', async () => {
       'Únete a las comunidades existentes o crea la tuya propia para compartir música.',
     ),
   ).toBeTruthy();
+});
+
+describe('HU-29 · Editar una comunidad y HU-51 · Eliminarla', () => {
+  const community: Community = {
+    id: '9',
+    name: 'Indie de madrugada',
+    description: 'Para escuchar de noche',
+    rules: 'Respeto',
+    access: 'public',
+    imageUrl: null,
+    membersCount: 3,
+    myRole: 'admin',
+    createdAt: '2026-11-30',
+    creator: { username: 'ana' },
+  };
+
+  async function openAs(myRole: Community['myRole']) {
+    saveSession(session);
+    jest.mocked(getCommunity).mockResolvedValue({ ok: true, data: { ...community, myRole } });
+    await render(<CommunityScreen />);
+    await screen.findByText('INDIE DE MADRUGADA');
+  }
+
+  test('test_PA_29_02_memberOrVisitor_hasNoOptionToEditOrDelete', async () => {
+    await openAs('member');
+    expect(screen.queryByLabelText('Editar')).toBeNull();
+    expect(screen.queryByLabelText('Eliminar comunidad')).toBeNull();
+  });
+
+  test('test_PA_29_01_admin_editsAndSeesItUpdated', async () => {
+    jest.mocked(updateCommunity).mockResolvedValue({
+      ok: true,
+      data: { ...community, description: 'Solo vinilos', access: 'private' },
+    });
+    await openAs('admin');
+
+    await fireEvent.press(screen.getByLabelText('Editar'));
+    expect(screen.getByLabelText('Nombre').props.value).toBe('Indie de madrugada');
+    await fireEvent.changeText(screen.getByLabelText('Descripción'), 'Solo vinilos');
+    await fireEvent.press(screen.getByRole('radio', { name: 'PRIVADA' }));
+    await fireEvent.press(screen.getByLabelText('Guardar cambios'));
+
+    expect(updateCommunity).toHaveBeenCalledWith('tok', '9', {
+      name: 'Indie de madrugada',
+      description: 'Solo vinilos',
+      rules: 'Respeto',
+      access: 'private',
+    });
+    expect(await screen.findByText('Solo vinilos')).toBeTruthy();
+    expect(screen.getByText('COMUNIDAD PRIVADA · 3 MIEMBROS · CREADA POR @ANA')).toBeTruthy();
+    expect(screen.queryByText('EDITAR COMUNIDAD')).toBeNull();
+  });
+
+  test('test_PA_29_01_editImage_isUploadedAfterSaving', async () => {
+    const blob = new Blob(['x'], { type: 'image/png' });
+    jest.mocked(pickPhoto).mockResolvedValue({ ok: true, blob, preview: 'blob:2' });
+    jest.mocked(updateCommunity).mockResolvedValue({ ok: true, data: community });
+    jest
+      .mocked(uploadCommunityImage)
+      .mockResolvedValue({ ok: true, data: { imageUrl: '/communities/9/image?v=2' } });
+    await openAs('main_admin');
+
+    await fireEvent.press(screen.getByLabelText('Editar'));
+    await fireEvent.press(screen.getByLabelText('Cambiar imagen'));
+    await fireEvent.press(screen.getByLabelText('Guardar cambios'));
+
+    await waitFor(() => expect(uploadCommunityImage).toHaveBeenCalledWith('tok', '9', blob));
+    await waitFor(() => expect(screen.queryByText('EDITAR COMUNIDAD')).toBeNull());
+  });
+
+  test('test_RN_16_repeatedName_andEmptyFields_areShown', async () => {
+    jest
+      .mocked(updateCommunity)
+      .mockResolvedValue(failure({ name: 'Ya existe una comunidad con ese nombre. Elige otro.' }));
+    await openAs('admin');
+
+    await fireEvent.press(screen.getByLabelText('Editar'));
+    await fireEvent.changeText(screen.getByLabelText('Descripción'), '   ');
+    await fireEvent.press(screen.getByLabelText('Guardar cambios'));
+    expect(screen.getByText('Cuenta de qué va la comunidad.')).toBeTruthy();
+    expect(updateCommunity).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(screen.getByLabelText('Descripción'), 'Otra');
+    await fireEvent.press(screen.getByLabelText('Guardar cambios'));
+    expect(
+      await screen.findByText('Ya existe una comunidad con ese nombre. Elige otro.'),
+    ).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText('Cancelar'));
+    expect(screen.queryByText('EDITAR COMUNIDAD')).toBeNull();
+  });
+
+  test('test_PA_51_01_delete_asksFirst_andGoesBackToCommunities', async () => {
+    jest.mocked(deleteCommunity).mockResolvedValue({ ok: true, data: { deleted: true } });
+    await openAs('admin');
+
+    await fireEvent.press(screen.getByLabelText('Eliminar comunidad'));
+    expect(screen.getByText('¿ELIMINAR LA COMUNIDAD?')).toBeTruthy();
+    expect(deleteCommunity).not.toHaveBeenCalled();
+    await fireEvent.press(screen.getByLabelText('Cancelar'));
+    expect(screen.queryByText('¿ELIMINAR LA COMUNIDAD?')).toBeNull();
+
+    await fireEvent.press(screen.getByLabelText('Eliminar comunidad'));
+    await fireEvent.press(screen.getByLabelText('Sí, eliminar'));
+
+    expect(deleteCommunity).toHaveBeenCalledWith('tok', '9');
+    await waitFor(() => expect(mockRouter.replace).toHaveBeenCalledWith('/comunidades'));
+  });
+
+  test('test_delete_whenItFails_showsWhy_andExpiredSessionGoesToLogin', async () => {
+    jest
+      .mocked(deleteCommunity)
+      .mockResolvedValueOnce(
+        failure({ form: 'Solo los administradores de la comunidad pueden hacerlo.' }),
+      )
+      .mockResolvedValueOnce({ ...failure({ form: 'x' }), needsLogin: true });
+    await openAs('admin');
+
+    await fireEvent.press(screen.getByLabelText('Eliminar comunidad'));
+    await fireEvent.press(screen.getByLabelText('Sí, eliminar'));
+    expect(
+      await screen.findByText('Solo los administradores de la comunidad pueden hacerlo.'),
+    ).toBeTruthy();
+
+    await fireEvent.press(screen.getByLabelText('Sí, eliminar'));
+    await waitFor(() =>
+      expect(mockRouter.replace).toHaveBeenCalledWith({
+        pathname: '/acceso',
+        params: { aviso: 'caducada' },
+      }),
+    );
+  });
 });

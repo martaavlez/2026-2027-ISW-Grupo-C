@@ -1,9 +1,11 @@
 // HU-14 · Llamadas a la API de comunidades.
 import {
   createCommunity,
+  deleteCommunity,
   getCommunities,
   getCommunity,
   getMyCommunities,
+  updateCommunity,
   uploadCommunityImage,
 } from '../services/communities-api';
 
@@ -70,4 +72,20 @@ test('test_errors', async () => {
   await expect(getCommunity('9', undefined, missing)).resolves.toMatchObject({ notFound: true });
   const offline = jest.fn().mockRejectedValue(new Error('offline'));
   await expect(getMyCommunities('tok', offline)).resolves.toMatchObject({ ok: false });
+});
+
+test('test_HU_29_51_updateAndDelete_sendTheTokenAndOnlyTheChanges', async () => {
+  const fetchFn = jest.fn().mockResolvedValue(response(200, {}));
+  await updateCommunity('tok', '9', { access: 'private' }, fetchFn);
+  await deleteCommunity('tok', '9', fetchFn);
+
+  const [url, init] = fetchFn.mock.calls[0];
+  expect(url).toBe('http://localhost:3000/communities/9');
+  expect(init.method).toBe('PATCH');
+  expect(init.headers).toEqual({ 'Content-Type': 'application/json', Authorization: 'Bearer tok' });
+  expect(JSON.parse(init.body)).toEqual({ access: 'private' });
+  expect(fetchFn.mock.calls[1][1]).toEqual({
+    method: 'DELETE',
+    headers: { Authorization: 'Bearer tok' },
+  });
 });

@@ -2,34 +2,21 @@
 // Si el nombre ya existe, se pide otro (PA-14-02). Quien la crea pasa a ser su administrador.
 import { useRouter } from 'expo-router';
 import { useCallback, useState } from 'react';
-import { Image, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 import { Button } from '../../components/Button';
+import {
+  checkCommunityFields,
+  CommunityFields,
+  type CommunityFieldValues,
+} from '../../components/CommunityFields';
 import { useIsDesktop } from '../../components/ItemPage';
-import { TextField } from '../../components/TextField';
 import { TopBar } from '../../components/TopBar';
 import { pickPhoto } from '../../features/profile/pickPhoto';
 import type { FieldErrors } from '../../services/api';
-import {
-  createCommunity,
-  uploadCommunityImage,
-  type CommunityAccess,
-} from '../../services/communities-api';
+import { createCommunity, uploadCommunityImage } from '../../services/communities-api';
 import { clearSession, getSession } from '../../services/session';
 import { fonts, spacing, useColors } from '../../theme';
-
-const NAME_MAX = 80;
-const DESCRIPTION_MAX = 500;
-const RULES_MAX = 2000;
-
-const ACCESS_OPTIONS: { value: CommunityAccess; label: string; help: string }[] = [
-  { value: 'public', label: 'PÚBLICA', help: 'Cualquier usuario registrado puede unirse.' },
-  {
-    value: 'private',
-    label: 'PRIVADA',
-    help: 'Solo se entra por invitación o con una solicitud aprobada, y solo sus miembros ven las publicaciones.',
-  },
-];
 
 export default function NewCommunityScreen() {
   const colors = useColors();
@@ -37,10 +24,12 @@ export default function NewCommunityScreen() {
   const desktop = useIsDesktop();
   const session = getSession();
   const ink = { color: colors.ink };
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [rules, setRules] = useState('');
-  const [access, setAccess] = useState<CommunityAccess | null>(null);
+  const [values, setValues] = useState<CommunityFieldValues>({
+    name: '',
+    description: '',
+    rules: '',
+    access: null,
+  });
   const [image, setImage] = useState<{ blob: Blob; preview: string } | null>(null);
   const [errors, setErrors] = useState<FieldErrors>({});
   const [saving, setSaving] = useState(false);
@@ -60,10 +49,8 @@ export default function NewCommunityScreen() {
   }
 
   async function submit() {
-    const local: FieldErrors = {};
-    if (!name.trim()) local.name = 'Ponle un nombre a la comunidad.';
-    if (!description.trim()) local.description = 'Cuenta de qué va la comunidad.';
-    if (!access) local.access = 'Elige si la comunidad es pública o privada.';
+    const local = checkCommunityFields(values);
+    const { name, description, rules, access } = values;
     const token = getSession()?.token;
     if (!token) {
       onExpired();
@@ -112,81 +99,7 @@ export default function NewCommunityScreen() {
           NUEVA COMUNIDAD
         </Text>
         <View style={styles.form}>
-          <TextField
-            label="Nombre"
-            value={name}
-            onChangeText={setName}
-            maxLength={NAME_MAX}
-            error={errors.name}
-          />
-          <TextField
-            label="Descripción"
-            value={description}
-            onChangeText={setDescription}
-            maxLength={DESCRIPTION_MAX}
-            multiline
-            numberOfLines={3}
-            error={errors.description}
-          />
-          <Text style={[styles.counter, ink]}>
-            {[...description].length}/{DESCRIPTION_MAX}
-          </Text>
-          <TextField
-            label="Normas (opcional)"
-            value={rules}
-            onChangeText={setRules}
-            maxLength={RULES_MAX}
-            multiline
-            numberOfLines={4}
-            error={errors.rules}
-          />
-          <View style={styles.group}>
-            <Text style={[styles.label, ink]}>TIPO DE ACCESO</Text>
-            <View
-              accessibilityRole="radiogroup"
-              accessibilityLabel="Tipo de acceso"
-              style={styles.options}
-            >
-              {ACCESS_OPTIONS.map((option) => {
-                const selected = access === option.value;
-                return (
-                  <Pressable
-                    key={option.value}
-                    accessibilityRole="radio"
-                    accessibilityLabel={option.label}
-                    accessibilityState={{ checked: selected }}
-                    aria-checked={selected}
-                    onPress={() => setAccess(option.value)}
-                    style={[
-                      styles.option,
-                      { borderColor: colors.ink },
-                      selected ? { backgroundColor: colors.ink } : null,
-                    ]}
-                  >
-                    <Text
-                      style={[
-                        styles.optionTitle,
-                        { color: selected ? colors.background : colors.ink },
-                      ]}
-                    >
-                      {option.label}
-                    </Text>
-                    <Text
-                      style={[
-                        styles.optionHelp,
-                        { color: selected ? colors.background : colors.ink },
-                      ]}
-                    >
-                      {option.help}
-                    </Text>
-                  </Pressable>
-                );
-              })}
-            </View>
-            {errors.access ? (
-              <Text style={[styles.error, { color: colors.accentText }]}>{errors.access}</Text>
-            ) : null}
-          </View>
+          <CommunityFields values={values} errors={errors} onChange={setValues} />
           <View style={styles.group}>
             <Text style={[styles.label, ink]}>IMAGEN (OPCIONAL)</Text>
             <View style={styles.imageRow}>
@@ -242,10 +155,6 @@ const styles = StyleSheet.create({
   form: { gap: 14, maxWidth: 620, width: '100%' },
   group: { gap: 8 },
   label: { fontFamily: fonts.mono, fontSize: 12 },
-  options: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
-  option: { borderWidth: 2, padding: 12, gap: 4, flexGrow: 1, flexBasis: 220 },
-  optionTitle: { fontFamily: fonts.mono, fontSize: 13 },
-  optionHelp: { fontFamily: fonts.body, fontSize: 14 },
   imageRow: { flexDirection: 'row', alignItems: 'center', gap: 10, flexWrap: 'wrap' },
   preview: { width: 72, height: 72, borderWidth: 2 },
   counter: { fontFamily: fonts.mono, fontSize: 12, alignSelf: 'flex-end', marginTop: -6 },

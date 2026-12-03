@@ -23,6 +23,8 @@ const service = () => ({
   listMine: jest.fn().mockResolvedValue({ items: [] }),
   updateImage: jest.fn().mockResolvedValue({ imageUrl: '/communities/9/image?v=1' }),
   getImage: jest.fn().mockResolvedValue({ data: PNG, type: 'image/png' }),
+  update: jest.fn().mockResolvedValue({ id: '9' }),
+  remove: jest.fn().mockResolvedValue({ deleted: true }),
 });
 
 test('test_routes_passViewerFromToken', async () => {
@@ -66,4 +68,17 @@ test('test_RNF_12_tooManyChanges_areLimited_readsAreNot', async () => {
   for (let i = 0; i < 2; i += 1) await request(app).post('/communities').send({});
   expect((await request(app).post('/communities').send({})).status).toBe(429);
   expect((await request(app).get('/communities/9')).status).toBe(200);
+});
+
+test('test_HU_29_51_editAndDelete_passViewerFromToken_andAreLimited', async () => {
+  const communities = service();
+  const app = appWith(communities, 2);
+  const auth = (call) => call.set('Authorization', 'Bearer t');
+
+  await auth(request(app).patch('/communities/9').send({ access: 'private', creatorId: '1' }));
+  expect((await auth(request(app).delete('/communities/9'))).body).toEqual({ deleted: true });
+
+  expect(communities.update).toHaveBeenCalledWith('7', '9', { access: 'private', creatorId: '1' });
+  expect(communities.remove).toHaveBeenCalledWith('7', '9');
+  expect((await auth(request(app).delete('/communities/9'))).status).toBe(429);
 });

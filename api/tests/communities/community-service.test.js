@@ -1,5 +1,8 @@
 // Pruebas unitarias de HU-14 · Crear una comunidad, con el repositorio sustituido.
-const { parseNewCommunity } = require('../../src/communities/community-rules');
+const {
+  parseCommunityChanges,
+  parseNewCommunity,
+} = require('../../src/communities/community-rules');
 const { createCommunityService } = require('../../src/communities/community-service');
 
 const PNG = Buffer.concat([
@@ -29,6 +32,8 @@ function serviceWith(overrides = {}) {
     isAdmin: jest.fn().mockResolvedValue(true),
     saveImage: jest.fn().mockResolvedValue('/communities/9/image?v=2'),
     findImage: jest.fn().mockResolvedValue({ data: PNG, type: 'image/png' }),
+    update: jest.fn().mockResolvedValue('updated'),
+    remove: jest.fn().mockResolvedValue(true),
     ...overrides,
   };
   return { service: createCommunityService({ communities }), communities };
@@ -143,5 +148,78 @@ describe('servicio de comunidades', () => {
     });
     await expect(missing.service.updateImage('2', '9', PNG)).rejects.toMatchObject({ status: 404 });
     await expect(service.updateImage(null, '9', PNG)).rejects.toMatchObject({ status: 401 });
+  });
+});
+
+describe('HU-29 · Editar una comunidad y HU-51 · Eliminarla', () => {
+  test('test_PA_29_01_changes_onlyWhatArrives_withTheSameRules', () => {
+    expect(parseCommunityChanges({ description: ' Nueva ', access: 'private', rules: '' })).toEqual(
+      {
+        description: 'Nueva',
+        access: 'private',
+        rules: null,
+      },
+    );
+    expect(parseCommunityChanges({ name: ' Indie ' })).toEqual({ name: 'Indie' });
+    expect(() => parseCommunityChanges({ name: '', description: '', access: 'all' })).toThrow(
+      expect.objectContaining({
+        errors: {
+          name: 'Ponle un nombre a la comunidad.',
+          description: 'Cuenta de qué va la comunidad.',
+          access: 'Elige si la comunidad es pública o privada.',
+        },
+      }),
+    );
+    expect(() => parseCommunityChanges({ creatorId: '1' })).toThrow(
+      expect.objectContaining({ errors: { form: 'No hay nada que cambiar.' } }),
+    );
+  });
+
+  test('test_PA_29_01_admin_updates_andGetsTheCommunityBack', async () => {
+    const { service, communities } = serviceWith();
+
+    await expect(
+      service.update('7', '9', { access: 'private', userId: '1' }),
+    ).resolves.toMatchObject({ id: '9', name: 'Indie' });
+    expect(communities.update).toHaveBeenCalledWith('9', '7', { access: 'private' });
+  });
+
+  test('test_PA_29_02_RN_13_notAdmin_isRejected_andMissingIsNotFound', async () => {
+    const notAdmin = serviceWith({ update: jest.fn().mockResolvedValue(null) });
+    await expect(notAdmin.service.update('7', '9', { name: 'X' })).rejects.toMatchObject({
+      status: 400,
+      errors: { form: 'Solo los administradores de la comunidad pueden hacerlo.' },
+    });
+    const missing = serviceWith({
+      update: jest.fn().mockResolvedValue(null),
+      find: jest.fn().mockResolvedValue(null),
+    });
+    await expect(missing.service.update('7', '9', { name: 'X' })).rejects.toMatchObject({
+      status: 404,
+    });
+    await expect(serviceWith().service.update(null, '9', { name: 'X' })).rejects.toMatchObject({
+      status: 401,
+    });
+    await expect(serviceWith().service.update('7', 'x', { name: 'X' })).rejects.toMatchObject({
+      status: 404,
+    });
+  });
+
+  test('test_RN_16_repeatedName_whenEditing_asksForAnother', async () => {
+    const { service } = serviceWith({ update: jest.fn().mockResolvedValue('nameTaken') });
+    await expect(service.update('7', '9', { name: 'Otra' })).rejects.toMatchObject({
+      status: 409,
+      errors: { name: 'Ya existe una comunidad con ese nombre. Elige otro.' },
+    });
+  });
+
+  test('test_PA_51_01_admin_deletes_othersCannot', async () => {
+    const { service, communities } = serviceWith();
+    await expect(service.remove('7', '9')).resolves.toEqual({ deleted: true });
+    expect(communities.remove).toHaveBeenCalledWith('9', '7');
+
+    const notAdmin = serviceWith({ remove: jest.fn().mockResolvedValue(false) });
+    await expect(notAdmin.service.remove('7', '9')).rejects.toMatchObject({ status: 400 });
+    await expect(serviceWith().service.remove(null, '9')).rejects.toMatchObject({ status: 401 });
   });
 });
