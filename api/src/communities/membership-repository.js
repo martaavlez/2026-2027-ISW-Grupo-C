@@ -1,5 +1,6 @@
-// HU-30 · Unirse, HU-52 · Solicitar acceso, HU-54 · Responder solicitudes y HU-53 · Abandonar una
-// comunidad (RI-21, RN-04, RN-17, RN-24). Consultas fijas con parámetros.
+// HU-30 · Unirse, HU-52 · Solicitar acceso, HU-54 · Responder solicitudes, HU-53 · Abandonar una
+// comunidad, HU-31 · Invitar, HU-55 · Nombrar administrador y HU-32 · Expulsar a un miembro
+// (RI-21, RN-04, RN-17, RN-24). Consultas fijas con parámetros.
 
 // Lo que necesita saber quien quiere entrar: el acceso, si ya es miembro, si tiene una solicitud
 // pendiente y cuántas veces le han expulsado (RN-17).
@@ -10,6 +11,9 @@ const ENTRY = `
          EXISTS (SELECT 1 FROM community_requests r
                   WHERE r.community_id = c.id AND r.user_id = $2 AND r.status = 'pending'
                     AND r.kind = 'request') AS "requestPending",
+         (SELECT r.id::text FROM community_requests r
+           WHERE r.community_id = c.id AND r.user_id = $2 AND r.status = 'pending'
+             AND r.kind = 'invitation') AS "invitationId",
          (SELECT count(*)::int FROM community_expulsions e
            WHERE e.community_id = c.id AND e.user_id = $2) AS expulsions
     FROM communities c WHERE c.id = $1`;
@@ -69,6 +73,62 @@ const LEAVE = 'DELETE FROM community_memberships WHERE community_id = $1 AND use
 
 const PROMOTE = `
   UPDATE community_memberships SET role = 'main_admin' WHERE community_id = $1 AND user_id = $2`;
+
+// Sus miembros: primero el administrador principal, después los administradores y luego el resto,
+// cada grupo por orden de llegada.
+const MEMBERS = `
+  SELECT u.username, u.name, u.photo_url AS "photoUrl", m.role, m.joined_at AS "joinedAt"
+    FROM community_memberships m JOIN users u ON u.id = m.user_id
+   WHERE m.community_id = $1 AND u.status = 'active'
+   ORDER BY CASE m.role WHEN 'main_admin' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, m.joined_at, u.id
+   LIMIT 500`;
+
+// Un usuario activo por su nombre. Si hay un bloqueo con quien lo busca ($2), es como si no
+// existiera (RN-12).
+const USER_BY_NAME = `
+  SELECT u.id::text AS id FROM users u
+   WHERE lower(u.username) = lower($1) AND u.status = 'active' AND u.role = 'user'
+     AND NOT EXISTS (SELECT 1 FROM blocks k
+                      WHERE (k.blocker_id = $2 AND k.blocked_id = u.id)
+                         OR (k.blocker_id = u.id AND k.blocked_id = $2))`;
+
+const ROLE = 'SELECT role FROM community_memberships WHERE community_id = $1 AND user_id = $2';
+const MEMBER_ROLE = `${ROLE} FOR UPDATE`;
+
+// HU-31 · PA-31-01: una invitación pendiente que puede aceptar o rechazar.
+const INVITE = `
+  INSERT INTO community_requests (community_id, user_id, kind) VALUES ($1, $2, 'invitation')
+  ON CONFLICT (community_id, user_id) WHERE status = 'pending' DO NOTHING
+  RETURNING id`;
+
+const NOTIFY_INVITATION = `
+  INSERT INTO notifications (recipient_id, type, related_kind, related_id)
+  VALUES ($1, 'community_invitation', 'community_request', $2)`;
+
+const MY_INVITATIONS = `
+  SELECT r.id::text AS id, r.created_at AS "invitedAt",
+         c.id::text AS "communityId", c.name, c.access, c.image_url AS "imageUrl"
+    FROM community_requests r JOIN communities c ON c.id = r.community_id
+   WHERE r.user_id = $1 AND r.kind = 'invitation' AND r.status = 'pending'
+   ORDER BY r.created_at DESC, r.id DESC
+   LIMIT 100`;
+
+const LOCK_INVITATION = `
+  SELECT community_id FROM community_requests
+   WHERE id = $1 AND user_id = $2 AND kind = 'invitation' AND status = 'pending'
+     FOR UPDATE`;
+
+const SET_ROLE = `
+  UPDATE community_memberships SET role = $3::community_role WHERE community_id = $1 AND user_id = $2`;
+
+const EXPEL = `
+  INSERT INTO community_expulsions (community_id, user_id, expelled_by, reason)
+  VALUES ($1, $2, $3, $4) RETURNING id`;
+
+// PA-32-01 y PA-32-03: el aviso de la expulsión, con su motivo (en la expulsión).
+const NOTIFY_EXPULSION = `
+  INSERT INTO notifications (recipient_id, type, related_kind, related_id)
+  VALUES ($1, 'community_expulsion', 'community_expulsion', $2)`;
 
 function createMembershipRepository(pool) {
   async function inTransaction(work) {
@@ -150,7 +210,96 @@ function createMembershipRepository(pool) {
     });
   }
 
-  return { findEntry, join, request, isAdmin, findPending, answer, leave };
+  async function findMembers(communityId) {
+    return (await pool.query(MEMBERS, [communityId])).rows;
+  }
+
+  async function findUserId(username, viewerId) {
+    return (await pool.query(USER_BY_NAME, [username, viewerId])).rows[0]?.id ?? null;
+  }
+
+  /**
+   * HU-31 · Le invita y le avisa. 'member' si ya es miembro y 'pending' si ya tiene una invitación
+   * o una solicitud pendiente.
+   */
+  async function invite(communityId, userId) {
+    return inTransaction(async (client) => {
+      if ((await client.query(MEMBER_ROLE, [communityId, userId])).rowCount > 0) return 'member';
+      const created = (await client.query(INVITE, [communityId, userId])).rows[0];
+      if (!created) return 'pending';
+      await client.query(NOTIFY_INVITATION, [userId, created.id]);
+      return 'invited';
+    });
+  }
+
+  async function findMyInvitations(userId) {
+    return (await pool.query(MY_INVITATIONS, [userId])).rows;
+  }
+
+  /** PA-31-01 · La acepta (pasa a ser miembro) o la rechaza. null si ya no estaba pendiente. */
+  async function answerInvitation(invitationId, userId, accept) {
+    return inTransaction(async (client) => {
+      const invitation = (await client.query(LOCK_INVITATION, [invitationId, userId])).rows[0];
+      if (!invitation) return null;
+      await client.query(ANSWER, [invitationId, accept ? 'accepted' : 'rejected']);
+      if (accept) await client.query(JOIN, [invitation.community_id, userId]);
+      return String(invitation.community_id);
+    });
+  }
+
+  /**
+   * HU-55 · Cambia el rol de un miembro a administrador o a miembro. RN-24: el administrador
+   * principal no se toca. Devuelve 'notMember', 'mainAdmin' o 'done'.
+   */
+  async function setRole(communityId, userId, role) {
+    return inTransaction(async (client) => {
+      const current = (await client.query(MEMBER_ROLE, [communityId, userId])).rows[0];
+      if (!current) return 'notMember';
+      if (current.role === 'main_admin') return 'mainAdmin';
+      await client.query(SET_ROLE, [communityId, userId, role]);
+      return 'done';
+    });
+  }
+
+  /** El rol de un miembro (sin bloquear), o null si no lo es. */
+  async function findRole(communityId, userId) {
+    return (await pool.query(ROLE, [communityId, userId])).rows[0]?.role ?? null;
+  }
+
+  /**
+   * HU-32 · Lo expulsa con el motivo y le avisa. RN-24: al administrador principal no.
+   * Devuelve 'notMember', 'mainAdmin' o 'done'.
+   */
+  async function expel(communityId, userId, { expelledBy, reason }) {
+    return inTransaction(async (client) => {
+      const current = (await client.query(MEMBER_ROLE, [communityId, userId])).rows[0];
+      if (!current) return 'notMember';
+      if (current.role === 'main_admin') return 'mainAdmin';
+      await client.query(LEAVE, [communityId, userId]);
+      const expulsion = (await client.query(EXPEL, [communityId, userId, expelledBy, reason]))
+        .rows[0];
+      await client.query(NOTIFY_EXPULSION, [userId, expulsion.id]);
+      return 'done';
+    });
+  }
+
+  return {
+    findEntry,
+    join,
+    request,
+    isAdmin,
+    findPending,
+    answer,
+    leave,
+    findMembers,
+    findUserId,
+    invite,
+    findMyInvitations,
+    answerInvitation,
+    setRole,
+    findRole,
+    expel,
+  };
 }
 
 module.exports = { createMembershipRepository };

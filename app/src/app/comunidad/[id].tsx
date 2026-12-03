@@ -3,7 +3,8 @@
 // Sus administradores pueden editarla (HU-29) y eliminarla después de confirmarlo (HU-51); el
 // resto de miembros no tiene esas opciones (PA-29-02). Quien no es miembro puede unirse (HU-30) o
 // solicitar el acceso (HU-52); sus administradores responden las solicitudes (HU-54) y cualquier
-// miembro puede abandonarla (HU-53).
+// miembro puede abandonarla (HU-53). En «Miembros», sus administradores invitan (HU-31), nombran
+// administradores (HU-55) y expulsan (HU-32).
 import { Link, useLocalSearchParams, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -11,6 +12,7 @@ import { Image, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Button } from '../../components/Button';
 import { CommunityEditor } from '../../components/CommunityEditor';
 import { CommunityEntry } from '../../components/CommunityEntry';
+import { CommunityMembers } from '../../components/CommunityMembers';
 import { CommunityRequests } from '../../components/CommunityRequests';
 import { ItemStatus, useIsDesktop } from '../../components/ItemPage';
 import { TopBar } from '../../components/TopBar';
@@ -238,6 +240,16 @@ export default function CommunityScreen() {
             communityId={community.id}
             token={token}
             onAnswered={reload}
+            onExpired={onExpired}
+          />
+        ) : null}
+        {isMember || community.access === 'public' ? (
+          <CommunityMembers
+            communityId={community.id}
+            token={token}
+            myRole={community.myRole}
+            myUsername={session?.user.username}
+            onChanged={reload}
             onExpired={onExpired}
           />
         ) : null}

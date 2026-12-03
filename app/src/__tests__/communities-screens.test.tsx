@@ -1,5 +1,6 @@
 // HU-14 · Crear una comunidad, HU-29 · Editarla, HU-51 · Eliminarla y entrar y salir de ella
-// (HU-30, HU-52, HU-54 y HU-53), desde la app.
+// (HU-30, HU-52, HU-54 y HU-53), e invitar, nombrar administradores y expulsar (HU-31, HU-55 y
+// HU-32), desde la app.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import CommunitiesScreen from '../app/comunidades';
@@ -12,8 +13,14 @@ import {
   getCommunities,
   getCommunity,
   getMyCommunities,
+  answerCommunityInvitation,
   answerCommunityRequest,
+  expelFromCommunity,
+  getCommunityMembers,
   getCommunityRequests,
+  getMyCommunityInvitations,
+  inviteToCommunity,
+  setCommunityAdmin,
   joinCommunity,
   leaveCommunity,
   requestCommunityAccess,
@@ -46,6 +53,12 @@ jest.mock('../services/communities-api', () => ({
   getCommunityRequests: jest.fn(),
   answerCommunityRequest: jest.fn(),
   leaveCommunity: jest.fn(),
+  getCommunityMembers: jest.fn(),
+  inviteToCommunity: jest.fn(),
+  getMyCommunityInvitations: jest.fn(),
+  answerCommunityInvitation: jest.fn(),
+  setCommunityAdmin: jest.fn(),
+  expelFromCommunity: jest.fn(),
 }));
 jest.mock('../features/profile/pickPhoto', () => ({ pickPhoto: jest.fn() }));
 
@@ -65,6 +78,8 @@ beforeEach(() => {
   jest.clearAllMocks();
   clearSession();
   jest.mocked(getCommunityRequests).mockResolvedValue({ ok: true, data: { items: [] } });
+  jest.mocked(getCommunityMembers).mockResolvedValue({ ok: true, data: { items: [] } });
+  jest.mocked(getMyCommunityInvitations).mockResolvedValue({ ok: true, data: { items: [] } });
 });
 
 describe('HU-14 · Nueva comunidad', () => {
@@ -472,5 +487,194 @@ describe('Entrar y salir: HU-30, HU-52, HU-54 y HU-53', () => {
     await fireEvent.press(screen.getByLabelText('Sí, abandonar'));
 
     expect(await screen.findByText(/Eres el único administrador/)).toBeTruthy();
+  });
+});
+
+describe('Gestionar miembros: HU-31, HU-55 y HU-32', () => {
+  const base: Community = {
+    id: '9',
+    name: 'Indie de madrugada',
+    description: 'Para escuchar de noche',
+    rules: null,
+    access: 'private',
+    imageUrl: null,
+    membersCount: 3,
+    myRole: 'main_admin',
+    createdAt: '2026-11-30',
+    creator: { username: 'lucia' },
+    entry: null,
+    pendingRequests: 0,
+  };
+  const people = [
+    { username: 'lucia', name: 'Lucía', photoUrl: null, role: 'main_admin' as const, joinedAt: '' },
+    { username: 'bea', name: 'Bea', photoUrl: null, role: 'admin' as const, joinedAt: '' },
+    { username: 'carla', name: 'Carla', photoUrl: null, role: 'member' as const, joinedAt: '' },
+  ];
+
+  async function open(data: Partial<Community>) {
+    saveSession(session);
+    jest.mocked(getCommunity).mockResolvedValue({ ok: true, data: { ...base, ...data } });
+    jest.mocked(getCommunityMembers).mockResolvedValue({ ok: true, data: { items: people } });
+    await render(<CommunityScreen />);
+    await screen.findByText('MIEMBROS · 3');
+  }
+
+  test('test_members_showRoles_andMembersHaveNoManagementOptions', async () => {
+    await open({ myRole: 'member' });
+    expect(screen.getByText('Bea · ADMINISTRADOR')).toBeTruthy();
+    expect(screen.getByText('Lucía · ADMINISTRADOR PRINCIPAL')).toBeTruthy();
+    expect(screen.queryByLabelText('Invitar a un usuario')).toBeNull();
+    expect(screen.queryByLabelText('Expulsar a @carla')).toBeNull();
+  });
+
+  test('test_PA_31_01_admin_invitesByUsername', async () => {
+    jest
+      .mocked(inviteToCommunity)
+      .mockResolvedValueOnce({ ok: true, data: { invited: true } })
+      .mockResolvedValueOnce(failure({ username: 'Ya es miembro de la comunidad.' }));
+    await open({});
+
+    await fireEvent.changeText(screen.getByLabelText('Invitar a un usuario'), '@dani');
+    await fireEvent.press(screen.getByLabelText('Invitar'));
+    expect(inviteToCommunity).toHaveBeenCalledWith('tok', '9', 'dani');
+    expect(await screen.findByText('Invitación enviada a @dani.')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByLabelText('Invitar a un usuario'), 'carla');
+    await fireEvent.press(screen.getByLabelText('Invitar'));
+    expect(await screen.findByText('Ya es miembro de la comunidad.')).toBeTruthy();
+
+    await fireEvent.changeText(screen.getByLabelText('Invitar a un usuario'), '  ');
+    await fireEvent.press(screen.getByLabelText('Invitar'));
+    expect(screen.getByText('Escribe el nombre de usuario.')).toBeTruthy();
+  });
+
+  test('test_PA_31_01_invitee_acceptsFromTheCommunityPage', async () => {
+    saveSession(session);
+    jest.mocked(getCommunity).mockResolvedValue({
+      ok: true,
+      data: { ...base, myRole: null, entry: 'invited', invitationId: '5' },
+    });
+    jest
+      .mocked(answerCommunityInvitation)
+      .mockResolvedValue({ ok: true, data: { communityId: '9' } });
+    await render(<CommunityScreen />);
+
+    expect(await screen.findByText('Te han invitado a esta comunidad.')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Aceptar invitación'));
+    expect(answerCommunityInvitation).toHaveBeenCalledWith('tok', '5', true);
+  });
+
+  test('test_PA_31_01_invitationsList_acceptOrReject', async () => {
+    saveSession(session);
+    jest.mocked(getCommunities).mockResolvedValue({
+      ok: true,
+      data: { total: 0, items: [], offset: 0, pageSize: 24 },
+    });
+    jest.mocked(getMyCommunities).mockResolvedValue({ ok: true, data: { items: [] } });
+    jest.mocked(getMyCommunityInvitations).mockResolvedValue({
+      ok: true,
+      data: {
+        items: [
+          {
+            id: '5',
+            invitedAt: '',
+            communityId: '9',
+            name: 'Shoegaze ES',
+            access: 'private',
+            imageUrl: null,
+          },
+        ],
+      },
+    });
+    jest
+      .mocked(answerCommunityInvitation)
+      .mockResolvedValue({ ok: true, data: { communityId: '9' } });
+    await render(<CommunitiesScreen />);
+
+    expect(await screen.findByText('INVITACIONES · 1')).toBeTruthy();
+    expect(screen.getByText('Comunidad privada · te han invitado')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Rechazar la invitación a Shoegaze ES'));
+    await waitFor(() => expect(answerCommunityInvitation).toHaveBeenCalledWith('tok', '5', false));
+  });
+
+  test('test_PA_55_01_mainAdmin_namesAndRemovesAdmins_butNeverTheCreator', async () => {
+    jest.mocked(setCommunityAdmin).mockResolvedValue({ ok: true, data: { role: 'admin' } });
+    await open({});
+
+    expect(screen.queryByLabelText('Expulsar a @lucia')).toBeNull();
+    await fireEvent.press(screen.getByLabelText('Nombrar administrador a @carla'));
+    await waitFor(() => expect(setCommunityAdmin).toHaveBeenCalledWith('tok', '9', 'carla', true));
+    await fireEvent.press(screen.getByLabelText('Quitar el rol de administrador a @bea'));
+    await waitFor(() => expect(setCommunityAdmin).toHaveBeenCalledWith('tok', '9', 'bea', false));
+  });
+
+  test('test_RN_24_plainAdmin_onlyManagesMembers', async () => {
+    saveSession({ ...session, user: { ...session.user, username: 'bea' } });
+    jest.mocked(getCommunity).mockResolvedValue({ ok: true, data: { ...base, myRole: 'admin' } });
+    jest.mocked(getCommunityMembers).mockResolvedValue({ ok: true, data: { items: people } });
+    await render(<CommunityScreen />);
+    await screen.findByText('MIEMBROS · 3');
+
+    expect(screen.getByLabelText('Expulsar a @carla')).toBeTruthy();
+    expect(screen.queryByLabelText('Expulsar a @bea')).toBeNull();
+    expect(screen.queryByLabelText('Expulsar a @lucia')).toBeNull();
+  });
+
+  test('test_PA_32_01_expel_asksForTheReason_andSendsIt', async () => {
+    jest
+      .mocked(expelFromCommunity)
+      .mockResolvedValueOnce(
+        failure({ reason: 'El motivo puede tener como máximo 300 caracteres.' }),
+      )
+      .mockResolvedValueOnce({ ok: true, data: { expelled: true } });
+    await open({});
+
+    await fireEvent.press(screen.getByLabelText('Expulsar a @carla'));
+    await fireEvent.press(screen.getByLabelText('Sí, expulsar'));
+    expect(screen.getByText('Indica el motivo de la expulsión.')).toBeTruthy();
+    expect(expelFromCommunity).not.toHaveBeenCalled();
+
+    await fireEvent.changeText(
+      screen.getByLabelText('Motivo de la expulsión de @carla'),
+      'Spam repetido',
+    );
+    await fireEvent.press(screen.getByLabelText('Sí, expulsar'));
+    expect(
+      await screen.findByText('El motivo puede tener como máximo 300 caracteres.'),
+    ).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Sí, expulsar'));
+
+    await waitFor(() =>
+      expect(expelFromCommunity).toHaveBeenLastCalledWith('tok', '9', 'carla', 'Spam repetido'),
+    );
+    await waitFor(() => expect(screen.queryByLabelText('Sí, expulsar')).toBeNull());
+  });
+
+  test('test_expel_cancel_andApiErrorsAreShown', async () => {
+    jest.mocked(setCommunityAdmin).mockResolvedValue(
+      failure({
+        form: 'Solo el administrador principal puede quitar el rol o expulsar a otro administrador.',
+      }),
+    );
+    await open({});
+
+    await fireEvent.press(screen.getByLabelText('Expulsar a @carla'));
+    await fireEvent.press(screen.getByLabelText('Cancelar'));
+    expect(screen.queryByLabelText('Sí, expulsar')).toBeNull();
+
+    await fireEvent.press(screen.getByLabelText('Quitar el rol de administrador a @bea'));
+    expect(await screen.findByText(/Solo el administrador principal/)).toBeTruthy();
+  });
+
+  test('test_privateMembers_hiddenFromOutsiders', async () => {
+    saveSession(session);
+    jest.mocked(getCommunity).mockResolvedValue({
+      ok: true,
+      data: { ...base, myRole: null, entry: 'request' },
+    });
+    await render(<CommunityScreen />);
+    await screen.findByText('INDIE DE MADRUGADA');
+    expect(screen.queryByText(/^MIEMBROS ·/)).toBeNull();
+    expect(getCommunityMembers).not.toHaveBeenCalled();
   });
 });

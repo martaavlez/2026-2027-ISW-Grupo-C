@@ -1,5 +1,6 @@
 // HU-14 · Crear una comunidad, y consultarlas. HU-29 · Editarla y HU-51 · Eliminarla.
 // HU-30 · Unirse, HU-52 · Solicitar acceso, HU-54 · Responder solicitudes y HU-53 · Abandonar.
+// HU-31 · Invitar, HU-55 · Nombrar administrador y HU-32 · Expulsar a un miembro.
 // Quien actúa lo saca la API del token.
 import { API_URL } from './api-url';
 import type { FieldErrors } from './api';
@@ -22,10 +23,11 @@ export type CommunitySummary = {
 };
 
 /**
- * Cómo puedes entrar (RN-17): 'join' unirte (pública), 'request' solicitar acceso, 'pending'
- * solicitud enviada, 'banned' ya no puedes, o null si ya eres miembro o no tienes sesión.
+ * Cómo puedes entrar (RN-17): 'invited' tienes una invitación (HU-31), 'join' unirte (pública),
+ * 'request' solicitar acceso, 'pending' solicitud enviada, 'banned' ya no puedes, o null si ya eres
+ * miembro o no tienes sesión.
  */
-export type CommunityEntry = 'join' | 'request' | 'pending' | 'banned' | null;
+export type CommunityEntry = 'invited' | 'join' | 'request' | 'pending' | 'banned' | null;
 
 export type Community = CommunitySummary & {
   rules: string | null;
@@ -34,6 +36,25 @@ export type Community = CommunitySummary & {
   entry?: CommunityEntry;
   /** Solo para sus administradores: cuántas solicitudes de acceso hay pendientes (HU-54). */
   pendingRequests?: number | null;
+  /** HU-31 · Tu invitación pendiente a esta comunidad, para aceptarla o rechazarla. */
+  invitationId?: string | null;
+};
+
+export type CommunityMember = {
+  username: string;
+  name: string;
+  photoUrl: string | null;
+  role: CommunityRole;
+  joinedAt: string;
+};
+
+export type CommunityInvitation = {
+  id: string;
+  invitedAt: string;
+  communityId: string;
+  name: string;
+  access: CommunityAccess;
+  imageUrl: string | null;
 };
 
 export type AccessRequest = {
@@ -199,4 +220,94 @@ export function answerCommunityRequest(
 /** HU-53 · Dejas la comunidad (el único administrador no puede, RN-04). */
 export function leaveCommunity(token: string, id: string, fetchFn: typeof fetch = fetch) {
   return send<{ left: true }>(`${communityPath(id)}/leave`, { method: 'POST' }, token, fetchFn);
+}
+
+const memberPath = (id: string, username: string) =>
+  `${communityPath(id)}/members/${encodeURIComponent(username)}`;
+const json = (method: string, body: unknown): RequestInit => ({
+  method,
+  headers: { 'Content-Type': 'application/json' },
+  body: JSON.stringify(body),
+});
+
+/** Sus miembros con su rol (en una privada, solo para sus miembros). */
+export function getCommunityMembers(id: string, token?: string, fetchFn: typeof fetch = fetch) {
+  return send<{ items: CommunityMember[] }>(
+    `${communityPath(id)}/members`,
+    { method: 'GET' },
+    token,
+    fetchFn,
+  );
+}
+
+/** HU-31 · PA-31-01: le llega una invitación que puede aceptar o rechazar. */
+export function inviteToCommunity(
+  token: string,
+  id: string,
+  username: string,
+  fetchFn: typeof fetch = fetch,
+) {
+  return send<{ invited: true }>(
+    `${communityPath(id)}/invitations`,
+    json('POST', { username }),
+    token,
+    fetchFn,
+  );
+}
+
+/** HU-31 · Tus invitaciones pendientes. */
+export function getMyCommunityInvitations(token: string, fetchFn: typeof fetch = fetch) {
+  return send<{ items: CommunityInvitation[] }>(
+    '/me/community-invitations',
+    { method: 'GET' },
+    token,
+    fetchFn,
+  );
+}
+
+/** HU-31 · La aceptas (pasas a ser miembro) o la rechazas. */
+export function answerCommunityInvitation(
+  token: string,
+  invitationId: string,
+  accept: boolean,
+  fetchFn: typeof fetch = fetch,
+) {
+  return send<{ communityId: string }>(
+    `/me/community-invitations/${encodeURIComponent(invitationId)}/${accept ? 'accept' : 'reject'}`,
+    { method: 'POST' },
+    token,
+    fetchFn,
+  );
+}
+
+/** HU-55 · Nombra administrador a un miembro, o le quita el rol (solo el principal). */
+export function setCommunityAdmin(
+  token: string,
+  id: string,
+  username: string,
+  makeAdmin: boolean,
+  fetchFn: typeof fetch = fetch,
+) {
+  return send<{ role: CommunityRole }>(
+    `${memberPath(id, username)}/admin`,
+    { method: makeAdmin ? 'PUT' : 'DELETE' },
+    token,
+    fetchFn,
+  );
+}
+
+/** HU-32 · PA-32-01: lo expulsa indicando el motivo; recibe un aviso. */
+export function expelFromCommunity(
+  token: string,
+  id: string,
+  username: string,
+  reason: string,
+  fetchFn: typeof fetch = fetch,
+) {
+  return send<{ expelled: true }>(
+    `${memberPath(id, username)}/expel`,
+    json('POST', { reason }),
+    token,
+    fetchFn,
+  );
 }
