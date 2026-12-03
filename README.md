@@ -108,7 +108,7 @@ El pipeline [`.github/workflows/ci.yml`](.github/workflows/ci.yml) se ejecuta en
 1. Checkout del código.
 2. Instalación de dependencias (`npm ci`).
 3. Build: lint, formato y, en la app, comprobación de tipos y generación de la web.
-4. Tests con cobertura. La API se prueba contra un PostgreSQL real con el esquema de `db/`. Si la cobertura de líneas baja del 60 %, el pipeline falla.
+4. Tests con cobertura. La API se prueba contra un PostgreSQL real con el esquema de `db/`. Si la cobertura de líneas, sentencias o funciones baja del 80 %, el pipeline falla (ahora mismo está por encima del 90 % en las dos partes).
 5. Informe de cobertura: resumen en la página de la ejecución y carpeta `coverage/` descargable como artefacto.
 6. Resultado: verde si todo pasa, rojo si algo falla. Se ve en la pestaña **Actions** y en cada pull request.
 
