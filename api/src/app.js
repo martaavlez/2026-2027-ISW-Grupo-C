@@ -21,6 +21,9 @@ const { createAccountRouter } = require('./routes/account');
 const { createAuthRouter, createSessionRouter } = require('./routes/auth');
 const { createBoardRouter } = require('./routes/boards');
 const { createHomeRouter } = require('./routes/home');
+const { createNotificationRouter } = require('./routes/notifications');
+const { createNotificationRepository } = require('./notifications/notification-repository');
+const { createNotificationService } = require('./notifications/notification-service');
 const { createActivityRepository } = require('./home/activity-repository');
 const { createActivityService } = require('./home/activity-service');
 const { createRecommendationRepository } = require('./home/recommendation-repository');
@@ -80,6 +83,9 @@ function createDefaultServices(db) {
       recommendations: createRecommendationRepository(db.pool),
     }),
     activityService: createActivityService({ activity: createActivityRepository(db.pool) }),
+    notificationService: createNotificationService({
+      notifications: createNotificationRepository(db.pool),
+    }),
     authService: createAuthService({ users, tokenOptions }),
     loginService: createLoginService({
       credentials: createCredentialsRepository(db.pool),
@@ -199,6 +205,7 @@ function createApp({
   app.use(createAccountRouter(services.accountService, profileChangesLimit));
   app.use(createBoardRouter(services.boardService, boardChangesLimit));
   app.use(createHomeRouter(services));
+  app.use(createNotificationRouter(services.notificationService));
   app.use('/search', createSearchRouter(services.searchService));
 
   app.use((req, res) => {

@@ -3,13 +3,15 @@ import { Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-na
 
 import { fonts, useColors } from '../theme';
 import { Logo } from './Logo';
+import { NotificationBell } from './NotificationBell';
 
 // En pantallas estrechas no cabe todo: INICIO se quita (HERTZ también lleva al inicio).
 const NARROW_WIDTH = 420;
 
 /**
  * Barra superior: HERTZ a la izquierda, que lleva al inicio; a la derecha la lupa del buscador
- * (HU-03) y el avatar. Sin sesión (visitante), en lugar del avatar sale «CREAR CUENTA».
+ * (HU-03), la campana de los avisos (HU-11) y el avatar. Sin sesión (visitante), en lugar de la
+ * campana y el avatar sale «CREAR CUENTA».
  * INICIO lleva a la página principal (HU-12 y HU-28) y COMUNIDAD a las comunidades (HU-14);
  * DESCUBRIR se añade con su HU.
  */
@@ -25,7 +27,7 @@ export function TopBar({ userName }: { userName?: string }) {
           <Logo />
         </Pressable>
       </Link>
-      <View style={styles.right}>
+      <View style={[styles.right, width < NARROW_WIDTH ? styles.rightNarrow : null]}>
         {userName && width >= NARROW_WIDTH ? (
           <Link href="/inicio" style={[styles.navLink, { color: colors.ink }]}>
             INICIO
@@ -35,6 +37,7 @@ export function TopBar({ userName }: { userName?: string }) {
           COMUNIDAD
         </Link>
         <SearchLink />
+        {userName ? <NotificationBell /> : null}
         {userName ? <UserAvatar userName={userName} /> : <SignUpLink />}
       </View>
     </View>
@@ -108,6 +111,7 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
   },
   right: { flexDirection: 'row', alignItems: 'center', gap: 28 },
+  rightNarrow: { gap: 18 },
   search: { width: 22, height: 22 },
   lens: {
     position: 'absolute',

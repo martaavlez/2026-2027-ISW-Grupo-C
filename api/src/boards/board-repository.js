@@ -106,7 +106,7 @@ const DROP_FOLLOWERS_WITHOUT_ACCESS = `
                 OR (f.recipient_id = $2 AND f.requester_id = bf.user_id))))`;
 
 // HU-27 · PA-27-02: avisa a quien sigue el tablero de que hay música nueva. Si ya tiene un aviso
-// de ese tablero pendiente de enviar, no se le manda otro (no se llena de avisos repetidos).
+// de ese tablero sin ver y sin enviar, no se le manda otro (no se llena de avisos repetidos).
 const NOTIFY_FOLLOWERS = `
   INSERT INTO notifications (recipient_id, type, related_kind, related_id)
   SELECT bf.user_id, 'board_updated', 'board', $1
@@ -115,7 +115,7 @@ const NOTIFY_FOLLOWERS = `
      AND NOT EXISTS (SELECT 1 FROM notifications n
                       WHERE n.recipient_id = bf.user_id AND n.type = 'board_updated'
                         AND n.related_kind = 'board' AND n.related_id = $1
-                        AND n.email_sent_at IS NULL)`;
+                        AND n.email_sent_at IS NULL AND n.read_at IS NULL)`;
 
 const IS_FOLLOWING = 'SELECT 1 FROM board_followers WHERE board_id = $1 AND user_id = $2';
 
