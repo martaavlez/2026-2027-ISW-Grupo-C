@@ -40,6 +40,8 @@ test('test_LoginScreen_showsHertzAccesoTexts', async () => {
 
   expect(screen.getByText('HOLA DE NUEVO')).toBeTruthy();
   expect(screen.getByText('Créala aquí').props.accessibilityHint).toBe('/registro');
+  // Sin cuenta también se puede entrar como visitante.
+  expect(screen.getByText('Explorar sin cuenta').props.accessibilityHint).toBe('/inicio');
 });
 
 test('test_LoginScreen_withEmptyFields_showsErrorsWithoutCallingApi', async () => {

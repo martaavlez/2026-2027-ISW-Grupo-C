@@ -20,9 +20,13 @@ const VISIBLE_TO_VIEWER = `
      WHERE (b.blocker_id = r.author_id AND b.blocked_id = $2)
         OR (b.blocker_id = $2 AND b.blocked_id = r.author_id))`;
 
+// HU-36 · `reported`: quien mira ya la ha denunciado y sigue en revisión (al recargar se ve así).
 const SELECT_REVIEWS = `
   SELECT r.id::text AS id, r.rating, r.body, r.created_at AS "createdAt",
          r.updated_at AS "updatedAt", u.username, u.name, u.photo_url AS "photoUrl",
+         EXISTS (SELECT 1 FROM reports rp
+                  WHERE rp.review_id = r.id AND rp.reporter_id = $2 AND rp.status = 'pending')
+           AS reported,
          count(*) OVER ()::int AS total
     FROM reviews r JOIN users u ON u.id = r.author_id`;
 

@@ -5,7 +5,7 @@ import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { itemHref, ratingLine } from '../features/home/format';
 import type { WeeklyRanking } from '../services/home-api';
 import { fonts, useColors } from '../theme';
-import { Thumb } from './SearchResultList';
+import { CoverLink, Thumb } from './SearchResultList';
 
 /**
  * HU-15 · Ranking semanal (RN-19): los 10 álbumes y las 10 canciones mejor valorados de los
@@ -59,7 +59,9 @@ export function HomeWeeklyRanking({ ranking }: { ranking: WeeklyRanking }) {
               <Text style={[styles.mono, ink, styles.position]}>
                 {String(index + 1).padStart(2, '0')}
               </Text>
-              <Thumb url={item.coverUrl} label={item.title} />
+              <CoverLink href={itemHref(item)} label={item.title}>
+                <Thumb url={item.coverUrl} label={item.title} />
+              </CoverLink>
               <View style={styles.text}>
                 <Link href={itemHref(item)} style={[styles.title, ink]}>
                   {item.title}

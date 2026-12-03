@@ -115,6 +115,15 @@ export default function LoginScreen() {
               Créala aquí
             </Link>
           </Text>
+
+          {/* Sin cuenta también se puede buscar y consultar fichas y el ranking semanal. */}
+          <Link
+            href="/inicio"
+            style={[styles.signUp, styles.link, { color: colors.ink }]}
+            accessibilityRole="link"
+          >
+            Explorar sin cuenta
+          </Link>
         </View>
       </Folder>
     </EntryLayout>

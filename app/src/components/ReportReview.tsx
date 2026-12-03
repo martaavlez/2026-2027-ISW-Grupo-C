@@ -17,17 +17,26 @@ const REASONS: { value: ReportReason; label: string }[] = [
   { value: 'other', label: 'Otro motivo' },
 ];
 
-type Stage = 'closed' | 'login' | 'form' | 'sent' | 'already';
+type Stage = 'closed' | 'login' | 'form' | 'sent' | 'already' | 'pending';
 
 /**
  * HU-36 · «Denunciar» bajo la reseña de otra persona: se elige el motivo y, si se quiere, se
  * añade un comentario (obligatorio con «Otro motivo»). La denuncia queda pendiente de revisión
  * (PA-36-01); si ya la habías denunciado, se avisa (PA-36-02).
  */
-export function ReportReview({ reviewId, username }: { reviewId: string; username: string }) {
+export function ReportReview({
+  reviewId,
+  username,
+  reported = false,
+}: {
+  reviewId: string;
+  username: string;
+  /** Ya la habías denunciado: al recargar se sigue viendo que está en revisión. */
+  reported?: boolean;
+}) {
   const colors = useColors();
   const ink = { color: colors.ink };
-  const [stage, setStage] = useState<Stage>('closed');
+  const [stage, setStage] = useState<Stage>(reported ? 'pending' : 'closed');
   const [reason, setReason] = useState<ReportReason | null>(null);
   const [comment, setComment] = useState('');
   const [errors, setErrors] = useState<FieldErrors>({});
@@ -84,6 +93,11 @@ export function ReportReview({ reviewId, username }: { reviewId: string; usernam
         </Link>
         .
       </Text>
+    );
+  }
+  if (stage === 'pending') {
+    return (
+      <Text style={[styles.mono, { color: colors.accentText }]}>DENUNCIADA · EN REVISIÓN</Text>
     );
   }
   if (stage === 'sent' || stage === 'already') {

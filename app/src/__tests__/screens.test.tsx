@@ -24,6 +24,9 @@ jest.mock('../services/home-api', () => ({
   getRecommendations: jest.fn(() => new Promise(() => {})),
   getActivity: jest.fn(() => new Promise(() => {})),
 }));
+jest.mock('../services/rankings-api', () => ({
+  getWeeklyRanking: jest.fn(() => Promise.resolve({ ok: true, data: { albums: [], songs: [] } })),
+}));
 jest.mock('react-native-svg', () => ({ SvgXml: () => null }));
 
 const session = {
@@ -159,9 +162,10 @@ describe('Inicio tras registrarse', () => {
     expect(screen.getByText('MI PERFIL →').props.accessibilityHint).toBe('/perfil');
   });
 
-  test('test_HomeScreen_withoutSession_redirectsToWelcome', async () => {
+  test('test_HomeScreen_withoutSession_showsTheVisitorHome', async () => {
     await render(<HomeScreen />);
 
-    expect(screen.getByText('Redirige a /')).toBeTruthy();
+    expect(screen.getByText('¡HOLA!')).toBeTruthy();
+    expect(await screen.findByText('RANKING SEMANAL')).toBeTruthy();
   });
 });

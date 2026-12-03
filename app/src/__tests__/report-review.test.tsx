@@ -119,3 +119,10 @@ test('test_visitor_isAskedToLogIn_andErrorsAreShown', async () => {
     ).toBeTruthy(),
   );
 });
+
+test('test_alreadyReported_staysMarkedAfterReloading', async () => {
+  await render(<ReportReview reviewId="2" username="bea" reported />);
+
+  expect(screen.getByText('DENUNCIADA · EN REVISIÓN')).toBeTruthy();
+  expect(screen.queryByRole('button', { name: 'Denunciar la reseña de @bea' })).toBeNull();
+});

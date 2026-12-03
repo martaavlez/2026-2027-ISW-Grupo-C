@@ -5,7 +5,7 @@ import { albumTypeLabel, relativeTime, stars } from '../features/catalog/format'
 import type { BoardItem } from '../services/boards-api';
 import { fonts, useColors } from '../theme';
 import { useIsDesktop } from './ItemPage';
-import { Thumb } from './SearchResultList';
+import { CoverLink, Thumb } from './SearchResultList';
 
 const ratingText = (item: BoardItem) =>
   item.myRating ? `TU NOTA ${stars(item.myRating)}` : 'TU NOTA —';
@@ -44,7 +44,9 @@ export function BoardItemList({
         return (
           <View key={item.id} style={[styles.row, { borderTopColor: colors.ink }]}>
             <Text style={[styles.number, ink]}>{String(index + 1).padStart(2, '0')}</Text>
-            <Thumb url={item.coverUrl} label={item.title} />
+            <CoverLink href={itemHref(item)} label={item.title}>
+              <Thumb url={item.coverUrl} label={item.title} />
+            </CoverLink>
             <View style={styles.text}>
               <Text style={[styles.mono, ink]}>{type}</Text>
               <Link href={itemHref(item)} style={[styles.title, ink]}>

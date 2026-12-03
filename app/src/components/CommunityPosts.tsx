@@ -19,7 +19,7 @@ import { fonts, useColors } from '../theme';
 import { Button } from './Button';
 import { MoreButton } from './MoreButton';
 import { PostComposer } from './PostComposer';
-import { Thumb } from './SearchResultList';
+import { CoverLink, Thumb } from './SearchResultList';
 import { TextField } from './TextField';
 
 const REASONS: { value: ReportReason; label: string }[] = [
@@ -220,7 +220,12 @@ function PostItem({
   return (
     <View style={[styles.post, { borderTopColor: colors.ink }]}>
       <View style={styles.authorRow}>
-        <Thumb url={post.author.photoUrl} label={post.author.username} round />
+        <CoverLink
+          href={`/usuario/${encodeURIComponent(post.author.username)}`}
+          label={post.author.username}
+        >
+          <Thumb url={post.author.photoUrl} label={post.author.username} round />
+        </CoverLink>
         <View style={styles.flex}>
           <Link
             href={`/usuario/${encodeURIComponent(post.author.username)}`}
@@ -234,7 +239,12 @@ function PostItem({
       {post.body ? <Text style={[styles.text, ink]}>{post.body}</Text> : null}
       {post.item ? (
         <View style={[styles.item, { borderColor: colors.ink }]}>
-          <Thumb url={post.item.coverUrl} label={post.item.title} />
+          <CoverLink
+            href={post.item.kind === 'song' ? `/cancion/${post.item.id}` : `/album/${post.item.id}`}
+            label={post.item.title}
+          >
+            <Thumb url={post.item.coverUrl} label={post.item.title} />
+          </CoverLink>
           <View style={styles.flex}>
             <Link
               href={

@@ -87,7 +87,11 @@ export function ReviewList({ reviews, total, loadingMore, loadMoreError, onLoadM
             )}
             {/* HU-36 · Las reseñas con texto de otras personas se pueden denunciar. */}
             {review.body && review.username !== me ? (
-              <ReportReview reviewId={review.id} username={review.username} />
+              <ReportReview
+                reviewId={review.id}
+                username={review.username}
+                reported={review.reported}
+              />
             ) : null}
           </View>
         </View>
