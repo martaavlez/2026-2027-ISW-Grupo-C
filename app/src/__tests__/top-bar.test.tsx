@@ -10,6 +10,10 @@ jest.mock('expo-router', () => ({
     return <MockText accessibilityHint={href}>{children}</MockText>;
   },
 }));
+jest.mock('../services/notifications-api', () => ({
+  getUnreadNotifications: jest.fn().mockResolvedValue({ ok: true, data: { unread: 0 } }),
+}));
+jest.mock('react-native-svg', () => ({ SvgXml: () => null }));
 jest.mock('react-native/Libraries/Utilities/useWindowDimensions', () => ({
   __esModule: true,
   default: jest.fn(() => ({ width: 1280, height: 800, scale: 1, fontScale: 1 })),
@@ -24,6 +28,7 @@ test('test_withSession_hertzAndInicio_goHome', async () => {
   expect(hrefOf(screen.getByLabelText('Ir al inicio') as never)).toBe('/inicio');
   expect(screen.getByText('INICIO')).toBeTruthy();
   expect(screen.getByText('COMUNIDAD')).toBeTruthy();
+  expect(await screen.findByLabelText('Avisos')).toBeTruthy();
 });
 
 test('test_visitor_hertzGoesToTheEntry_withoutInicio', async () => {
@@ -32,6 +37,7 @@ test('test_visitor_hertzGoesToTheEntry_withoutInicio', async () => {
   expect(hrefOf(screen.getByLabelText('Ir al inicio') as never)).toBe('/');
   expect(screen.queryByText('INICIO')).toBeNull();
   expect(screen.getByText('CREAR CUENTA')).toBeTruthy();
+  expect(screen.queryByLabelText('Avisos')).toBeNull();
 });
 
 test('test_narrowScreen_hidesInicio_butHertzStillGoesHome', async () => {

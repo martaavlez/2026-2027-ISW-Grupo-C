@@ -399,8 +399,10 @@ CREATE TABLE notifications (
     related_kind  VARCHAR(30) NOT NULL,                                  -- user, community, board, report...
     related_id    BIGINT NOT NULL,
     email_sent_at TIMESTAMPTZ,                                           -- se envía al correo de registro (HU-11)
+    read_at       TIMESTAMPTZ,                                           -- HU-11: cuándo lo vio en la web (campana)
     created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+CREATE INDEX notifications_unread ON notifications (recipient_id) WHERE read_at IS NULL;
 
 -- ---------------------------------------------------------------------
 -- RI-19 · Ranking semanal  y  RI-20 · Ranking personal de un álbum

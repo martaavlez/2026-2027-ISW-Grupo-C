@@ -29,6 +29,7 @@ psql -d repeat -f migrations/002-portada-tableros.sql
 psql -d repeat -f migrations/003-fotos-usuarios.sql
 psql -d repeat -f migrations/004-imagen-comunidades.sql
 psql -d repeat -f migrations/005-companero.sql
+psql -d repeat -f migrations/006-avisos-leidos.sql
 ```
 
 ## Datos de prueba
