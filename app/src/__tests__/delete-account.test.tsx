@@ -23,10 +23,10 @@ test('test_PA_19_01_withThePassword_deletesTheAccount', async () => {
   expect(screen.getByText('Escribe tu contraseña para confirmar.')).toBeTruthy();
   expect(deleteMyAccount).not.toHaveBeenCalled();
 
-  await fireEvent.changeText(screen.getByLabelText('Tu contraseña'), 'Repeat2026');
+  await fireEvent.changeText(screen.getByLabelText('Tu contraseña'), 'Hertz2026');
   await fireEvent.press(screen.getByRole('button', { name: 'Eliminar definitivamente' }));
 
-  expect(deleteMyAccount).toHaveBeenCalledWith('tok', 'Repeat2026');
+  expect(deleteMyAccount).toHaveBeenCalledWith('tok', 'Hertz2026');
   expect(onDeleted).toHaveBeenCalled();
 });
 
@@ -45,7 +45,7 @@ test('test_PA_19_02_lastAdmin_andWrongPassword_areExplained', async () => {
     })
     .mockResolvedValueOnce({ ok: false, errors: { form: 'x' }, needsLogin: true });
   const { onDeleted, onExpired } = await openForm();
-  await fireEvent.changeText(screen.getByLabelText('Tu contraseña'), 'Repeat2026');
+  await fireEvent.changeText(screen.getByLabelText('Tu contraseña'), 'Hertz2026');
 
   await fireEvent.press(screen.getByRole('button', { name: 'Eliminar definitivamente' }));
   expect(await screen.findByText(/único administrador.*«Club»/)).toBeTruthy();
