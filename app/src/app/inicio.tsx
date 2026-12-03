@@ -3,7 +3,7 @@
 // HU-12 · «Para ti»: recomendaciones según tus gustos o, si aún no hay datos, el ranking semanal.
 // HU-28 · «Siguiendo y amigos»: lo último de quienes sigues y de tus amigos.
 // HU-15 · El ranking semanal, siempre a la vista (lo calcula la API una vez al día).
-import { Link, useRouter } from 'expo-router';
+import { Link, Redirect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
 
@@ -79,6 +79,8 @@ export default function HomeScreen() {
   }, [token, onExpired]);
 
   if (!session) return <VisitorHome weekly={weekly} />;
+  // El administrador de la plataforma no usa el inicio: tiene su panel.
+  if (session.user.role === 'admin') return <Redirect href="/admin" />;
 
   return (
     <View style={[styles.screen, { backgroundColor: colors.background }]}>

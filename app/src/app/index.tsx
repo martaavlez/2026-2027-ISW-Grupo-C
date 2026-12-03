@@ -4,5 +4,7 @@ import { Redirect } from 'expo-router';
 import { getSession } from '../services/session';
 
 export default function EntryScreen() {
-  return <Redirect href={getSession() ? '/inicio' : '/acceso'} />;
+  const session = getSession();
+  if (!session) return <Redirect href="/acceso" />;
+  return <Redirect href={session.user.role === 'admin' ? '/admin' : '/inicio'} />;
 }
