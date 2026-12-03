@@ -144,3 +144,57 @@ describe('HU-60 · Elegir mi compañero', () => {
     );
   });
 });
+
+describe('HU-19 · Eliminar mi cuenta', () => {
+  const { hashPassword } = require('../../src/auth/password');
+  const { DELETE_MESSAGES } = require('../../src/account/account-service');
+  let hash;
+  beforeAll(async () => {
+    hash = await hashPassword('Correcta2026');
+  });
+  const deleting = (result) =>
+    serviceWith({
+      findPasswordHash: jest.fn().mockResolvedValue(hash),
+      deleteAccount: jest.fn().mockResolvedValue(result),
+    });
+
+  test('test_needsSession_andThePassword', async () => {
+    const { service } = deleting({ deleted: true });
+    await expect(service.deleteAccount(undefined, {})).rejects.toBeInstanceOf(UnauthorizedError);
+    await expect(service.deleteAccount('7', {})).rejects.toMatchObject({
+      errors: { password: DELETE_MESSAGES.passwordMissing },
+    });
+    await expect(service.deleteAccount('7', { password: 'Otra' })).rejects.toMatchObject({
+      errors: { password: DELETE_MESSAGES.passwordWrong },
+    });
+    await expect(service.deleteAccount('7', { password: 'x'.repeat(80) })).rejects.toMatchObject({
+      errors: { password: DELETE_MESSAGES.passwordWrong },
+    });
+  });
+
+  test('test_PA_19_01_rightPassword_deletesTheAccount', async () => {
+    const { service, accounts } = deleting({ deleted: true });
+    expect(await service.deleteAccount('7', { password: 'Correcta2026' })).toEqual({
+      deleted: true,
+    });
+    expect(accounts.deleteAccount).toHaveBeenCalledWith('7');
+  });
+
+  test('test_PA_19_02_lastAdmin_listsTheCommunities', async () => {
+    const { service } = deleting({ lastAdminOf: ['Club', 'Jazz'] });
+    await expect(service.deleteAccount('7', { password: 'Correcta2026' })).rejects.toMatchObject({
+      status: 409,
+      errors: { form: `${DELETE_MESSAGES.lastAdmin} «Club», «Jazz».` },
+    });
+  });
+
+  test('test_accountGoneMeanwhile_asksToLogIn', async () => {
+    await expect(
+      deleting({ deleted: false }).service.deleteAccount('7', { password: 'Correcta2026' }),
+    ).rejects.toBeInstanceOf(UnauthorizedError);
+    const noHash = serviceWith({ findPasswordHash: jest.fn().mockResolvedValue(null) }).service;
+    await expect(noHash.deleteAccount('7', { password: 'x' })).rejects.toBeInstanceOf(
+      UnauthorizedError,
+    );
+  });
+});

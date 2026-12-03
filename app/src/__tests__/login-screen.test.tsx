@@ -119,6 +119,13 @@ test('test_PA_17_01_LoginScreen_afterLogOut_saysSo', async () => {
   ).toBeTruthy();
 });
 
+test('test_PA_19_01_LoginScreen_afterDeletingTheAccount_saysSo', async () => {
+  mockParams = { aviso: 'eliminada' };
+  await render(<LoginScreen />);
+
+  expect(screen.getByText(/Tu cuenta y todos tus datos se han eliminado/)).toBeTruthy();
+});
+
 test('test_LoginScreen_unknownNotice_isIgnored', async () => {
   mockParams = { aviso: '<script>alert(1)</script>' };
   await render(<LoginScreen />);

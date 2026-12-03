@@ -59,3 +59,13 @@ test('test_HU_60_putCompanion_usesViewerFromToken_andIsLimited', async () => {
   expect(updateCompanion).toHaveBeenCalledWith('7', { companion: 'disco', userId: '1' });
   expect((await request(app).put('/me/companion').send({ companion: 'hola' })).status).toBe(429);
 });
+
+test('test_deleteMe_passesViewerAndPassword', async () => {
+  const deleteAccount = jest.fn().mockResolvedValue({ deleted: true });
+  const response = await request(appWith({ deleteAccount }))
+    .delete('/me')
+    .set('Authorization', 'Bearer t')
+    .send({ password: 'x' });
+  expect(response.body).toEqual({ deleted: true });
+  expect(deleteAccount).toHaveBeenCalledWith('7', { password: 'x' });
+});

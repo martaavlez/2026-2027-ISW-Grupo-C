@@ -116,6 +116,10 @@ export default function ProfileScreen() {
                   onClose={() => setPanel('none')}
                   onExpired={onExpired}
                   onChanged={refresh}
+                  onDeleted={() => {
+                    clearSession();
+                    router.replace({ pathname: '/acceso', params: { aviso: 'eliminada' } });
+                  }}
                 />
               ) : editing ? (
                 <ProfileEditor
