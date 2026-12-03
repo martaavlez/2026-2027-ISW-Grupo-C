@@ -58,7 +58,8 @@ export default function LoginScreen() {
     }
     // PA-02-01: accede a su cuenta.
     saveSession(result.session);
-    router.replace('/inicio');
+    // El administrador de la plataforma tiene su propio panel.
+    router.replace(result.session.user.role === 'admin' ? '/admin' : '/inicio');
   }
 
   return (

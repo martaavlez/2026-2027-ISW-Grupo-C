@@ -162,6 +162,14 @@ describe('Inicio tras registrarse', () => {
     expect(screen.getByText('MI PERFIL →').props.accessibilityHint).toBe('/perfil');
   });
 
+  test('test_HomeScreen_admin_goesToThePanel', async () => {
+    saveSession({ ...session, user: { ...session.user, role: 'admin' } });
+    await render(<HomeScreen />);
+
+    expect(screen.getByText('Redirige a /admin')).toBeTruthy();
+    clearSession();
+  });
+
   test('test_HomeScreen_withoutSession_showsTheVisitorHome', async () => {
     await render(<HomeScreen />);
 

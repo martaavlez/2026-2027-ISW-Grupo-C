@@ -27,4 +27,10 @@ class NotFoundError extends ApiError {
   }
 }
 
-module.exports = { ApiError, ValidationError, ConflictError, NotFoundError };
+class ForbiddenError extends ApiError {
+  constructor(message = 'No tienes permiso para hacer esto') {
+    super(403, message);
+  }
+}
+
+module.exports = { ApiError, ValidationError, ConflictError, NotFoundError, ForbiddenError };

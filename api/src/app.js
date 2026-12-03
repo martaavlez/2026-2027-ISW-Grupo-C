@@ -35,6 +35,9 @@ const { createMembershipRouter } = require('./routes/memberships');
 const { createPostRouter } = require('./routes/posts');
 const { createPostRepository } = require('./posts/post-repository');
 const { createPostService } = require('./posts/post-service');
+const { createAdminRepository } = require('./admin/admin-repository');
+const { createAdminService } = require('./admin/admin-service');
+const { createAdminRouter } = require('./routes/admin');
 const { createRankingRouter } = require('./routes/rankings');
 const { createPersonalRankingRepository } = require('./rankings/personal-ranking-repository');
 const { createRankingService } = require('./rankings/ranking-service');
@@ -115,6 +118,7 @@ function createDefaultServices(db) {
       memberships: createMembershipRepository(db.pool),
     }),
     postService: createPostService({ posts: createPostRepository(db.pool) }),
+    adminService: createAdminService({ admin: createAdminRepository(db.pool) }),
     rankingService: createRankingService({
       weekly: createWeeklyRankingRepository(db.pool),
       personal: createPersonalRankingRepository(db.pool),
@@ -174,6 +178,7 @@ function createApp({
   communityChangesLimit,
   postChangesLimit,
   rankingChangesLimit,
+  adminChangesLimit,
   profileChangesLimit,
   boardChangesLimit,
 }) {
@@ -208,6 +213,7 @@ function createApp({
       '/reviews',
       '/communities',
       '/rankings',
+      '/admin',
     ],
     createLimiter(readRateLimit, 'Demasiadas peticiones. Espera un momento y vuelve a probar.'),
     optionalViewer(services.resolveViewer ?? visitorOnly),
@@ -226,6 +232,7 @@ function createApp({
   app.use(createMembershipRouter(services.membershipService, communityChangesLimit));
   app.use(createPostRouter(services.postService, postChangesLimit));
   app.use(createRankingRouter(services.rankingService, rankingChangesLimit));
+  app.use(createAdminRouter(services.adminService, adminChangesLimit));
   app.use(createAccountRouter(services.accountService, profileChangesLimit));
   app.use(createBoardRouter(services.boardService, boardChangesLimit));
   app.use(createHomeRouter(services));

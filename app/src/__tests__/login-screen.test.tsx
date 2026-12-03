@@ -65,6 +65,16 @@ test('test_PA_02_01_LoginScreen_rightCredentials_savesSessionAndGoesHome', async
   expect(mockRouter.replace).toHaveBeenCalledWith('/inicio');
 });
 
+test('test_admin_goesToTheAdminPanel', async () => {
+  const adminSession = { ...session, user: { ...session.user, role: 'admin' } };
+  jest.mocked(loginUser).mockResolvedValue({ ok: true, session: adminSession });
+  await render(<LoginScreen />);
+
+  await fill('admin', 'secreta123');
+
+  expect(mockRouter.replace).toHaveBeenCalledWith('/admin');
+});
+
 test('test_PA_02_02_LoginScreen_wrongCredentials_showsErrorAndStays', async () => {
   jest.mocked(loginUser).mockResolvedValue({
     ok: false,

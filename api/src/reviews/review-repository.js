@@ -3,9 +3,11 @@ const { DEFAULT_PRIVACY, recalculateAverage } = require('../ratings/rating-repos
 
 // RN-08: públicas para todos; "solo amigos" para el autor y sus amigos; privadas solo para el autor.
 // RN-12: si uno de los dos ha bloqueado al otro, no se ven sus reseñas.
+// HU-37 · PA-37-01: las de un usuario suspendido dejan de verse mientras dure la suspensión.
 // $2 es el usuario que mira, o NULL si es un visitante (entonces solo pasan las públicas).
 const VISIBLE_TO_VIEWER = `
   r.status = 'visible'
+  AND EXISTS (SELECT 1 FROM users au WHERE au.id = r.author_id AND au.status = 'active')
   AND (
     r.privacy = 'public'
     OR r.author_id = $2
