@@ -1,7 +1,7 @@
 // Página principal de quien tiene sesión (diseño HertzInicio).
 // HU-12 · «Para ti»: recomendaciones según tus gustos o, si aún no hay datos, el ranking semanal.
 // HU-28 · «Siguiendo y amigos»: lo último de quienes sigues y de tus amigos.
-// El disco de la semana y la página del ranking llegarán con sus propias HU.
+// HU-15 · El ranking semanal, siempre a la vista (lo calcula la API una vez al día).
 import { Link, Redirect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, View } from 'react-native';
@@ -17,7 +17,9 @@ import {
   getRecommendations,
   type ActivityEntry,
   type Recommendations,
+  type WeeklyRanking,
 } from '../services/home-api';
+import { getWeeklyRanking } from '../services/rankings-api';
 import { clearSession, getSession } from '../services/session';
 import { fonts, spacing, useColors } from '../theme';
 
@@ -34,6 +36,7 @@ export default function HomeScreen() {
     status: 'loading',
   });
   const [activity, setActivity] = useState<Part<ActivityEntry[]>>({ status: 'loading' });
+  const [weekly, setWeekly] = useState<Part<WeeklyRanking>>({ status: 'loading' });
   const ink = { color: colors.ink };
 
   const onExpired = useCallback(() => {
@@ -49,6 +52,11 @@ export default function HomeScreen() {
       if (result.ok) setRecommendations({ status: 'ready', data: result.data });
       else if (result.needsLogin) onExpired();
       else setRecommendations({ status: 'error', error: result.error });
+    });
+    getWeeklyRanking().then((result) => {
+      if (!active) return;
+      if (result.ok) setWeekly({ status: 'ready', data: result.data });
+      else setWeekly({ status: 'error', error: result.errors.form ?? 'No se ha podido cargar.' });
     });
     getActivity(token).then((result) => {
       if (!active) return;
@@ -97,14 +105,16 @@ export default function HomeScreen() {
                 <View style={styles.rankingBox}>
                   <Text style={[styles.text, ink]}>
                     {data.reason === 'nothingNew'
-                      ? 'Ya has valorado o guardado todo lo que encaja con tus gustos. Mientras llega música nueva, esto es lo más valorado de la semana.'
-                      : 'Valora con 4 o 5 estrellas o marca favoritos y aquí te recomendaremos música según tus gustos. Mientras tanto, esto es lo más valorado de la semana.'}
+                      ? 'Ya has valorado o guardado todo lo que encaja con tus gustos. Mientras llega música nueva, aquí abajo tienes lo más valorado de la semana.'
+                      : 'Valora con 4 o 5 estrellas o marca favoritos y aquí te recomendaremos música según tus gustos. Mientras tanto, aquí abajo tienes lo más valorado de la semana.'}
                   </Text>
-                  <HomeWeeklyRanking ranking={data.ranking} />
                 </View>
               )
             }
           </Section>
+          <View style={styles.rankingBox}>
+            <Section part={weekly}>{(ranking) => <HomeWeeklyRanking ranking={ranking} />}</Section>
+          </View>
         </View>
         <View style={[styles.bandBox, desktop ? styles.contentDesktop : null]}>
           <Section part={activity}>{(entries) => <HomeActivity entries={entries} />}</Section>

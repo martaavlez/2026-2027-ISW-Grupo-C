@@ -1,5 +1,5 @@
 // HU-04 · Ficha de un álbum (PA-04-01): información, valoración media, canciones y reseñas visibles.
-// Valorar, reseñar, favoritos, tableros y el ranking personal se añaden con sus propias HU.
+// Valorar, reseñar, favoritos y tableros llegan con sus HU; HU-44 añade los rankings personales.
 import { useLocalSearchParams } from 'expo-router';
 import { StyleSheet, Text, View } from 'react-native';
 
@@ -12,6 +12,7 @@ import { RatingPicker } from '../../components/RatingPicker';
 import { ReviewComposer } from '../../components/ReviewComposer';
 import { InfoList } from '../../components/InfoList';
 import { ItemPage, ItemStatus, titleSize, useIsDesktop } from '../../components/ItemPage';
+import { PersonalRankings } from '../../components/PersonalRankings';
 import { RatingSummary } from '../../components/RatingSummary';
 import { ReviewList } from '../../components/ReviewList';
 import { TrackList } from '../../components/TrackList';
@@ -132,6 +133,12 @@ export default function AlbumScreen() {
       }
     >
       {album.songs.length ? <TrackList songs={album.songs} /> : null}
+      <PersonalRankings
+        key={`rankings-${album.id}`}
+        albumId={album.id}
+        songs={album.songs}
+        defaultPrivacy={album.defaultPrivacy ?? 'public'}
+      />
       <ReviewList
         reviews={state.reviews}
         total={state.total}

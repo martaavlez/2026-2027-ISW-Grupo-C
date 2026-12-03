@@ -1,4 +1,4 @@
-// Página principal: HU-12 · Recomendaciones (o el ranking semanal) y HU-28 · Actividad.
+// Página principal: HU-12 · Recomendaciones, HU-15 · Ranking semanal y HU-28 · Actividad.
 import { fireEvent, render, screen } from '@testing-library/react-native';
 
 import HomeScreen from '../app/inicio';
@@ -9,6 +9,7 @@ import {
   type ActivityEntry,
   type HomeItem,
 } from '../services/home-api';
+import { getWeeklyRanking } from '../services/rankings-api';
 import { clearSession, saveSession } from '../services/session';
 
 const mockRouter = { push: jest.fn(), replace: jest.fn() };
@@ -28,6 +29,7 @@ jest.mock('../services/home-api', () => ({
   getRecommendations: jest.fn(),
   getActivity: jest.fn(),
 }));
+jest.mock('../services/rankings-api', () => ({ getWeeklyRanking: jest.fn() }));
 jest.mock('react-native-svg', () => ({ SvgXml: () => null }));
 
 const session = {
@@ -64,6 +66,7 @@ beforeEach(() => {
   jest.clearAllMocks();
   clearSession();
   saveSession(session);
+  jest.mocked(getWeeklyRanking).mockResolvedValue({ ok: true, data: { albums: [], songs: [] } });
 });
 
 describe('HU-12 · Ver recomendaciones personalizadas', () => {
@@ -98,7 +101,8 @@ describe('HU-12 · Ver recomendaciones personalizadas', () => {
     expect(screen.getByText('ÁLBUM · ODD HARBOR')).toBeTruthy();
     expect(screen.getByText('Slow Bloom').props.accessibilityHint).toBe('/cancion/2');
     expect(screen.getByText('CANCIÓN · LUMA VALE')).toBeTruthy();
-    expect(screen.queryByText('RANKING SEMANAL')).toBeNull();
+    // HU-15: el ranking semanal sale también con recomendaciones.
+    expect(screen.getByText('RANKING SEMANAL')).toBeTruthy();
     expect(getRecommendations).toHaveBeenCalledWith('tok');
   });
 
@@ -108,10 +112,14 @@ describe('HU-12 · Ver recomendaciones personalizadas', () => {
       data: {
         mode: 'ranking',
         reason: 'noTaste',
-        ranking: {
-          albums: [item({ title: 'Neon Tides', averageRating: 4.9, ratingCount: 212 })],
-          songs: [],
-        },
+        ranking: { albums: [], songs: [] },
+      },
+    });
+    jest.mocked(getWeeklyRanking).mockResolvedValue({
+      ok: true,
+      data: {
+        albums: [item({ title: 'Neon Tides', averageRating: 4.9, ratingCount: 212 })],
+        songs: [],
       },
     });
     jest.mocked(getActivity).mockResolvedValue(emptyActivity);
@@ -166,6 +174,50 @@ describe('HU-12 · Ver recomendaciones personalizadas', () => {
       pathname: '/acceso',
       params: { aviso: 'caducada' },
     });
+  });
+});
+
+describe('HU-15 · Consultar el ranking semanal', () => {
+  test('test_PA_15_01_tenAlbumsAndTenSongs_inOrder', async () => {
+    jest.mocked(getRecommendations).mockResolvedValue({
+      ok: true,
+      data: { mode: 'recommendations', taste: [{ genre: 'Pop', percent: 100 }], items: [] },
+    });
+    const many = (kind: 'album' | 'song') =>
+      Array.from({ length: 10 }, (_, index) =>
+        item({ kind, id: `${kind}${index}`, title: `${kind} ${index + 1}` }),
+      );
+    jest
+      .mocked(getWeeklyRanking)
+      .mockResolvedValue({ ok: true, data: { albums: many('album'), songs: many('song') } });
+    jest.mocked(getActivity).mockResolvedValue(emptyActivity);
+
+    await render(<HomeScreen />);
+
+    expect(await screen.findByText('album 1')).toBeTruthy();
+    expect(screen.getByText('10')).toBeTruthy();
+    expect(screen.getByText('album 10')).toBeTruthy();
+    await fireEvent.press(screen.getByRole('tab', { name: 'CANCIONES' }));
+    expect(screen.getByText('song 1').props.accessibilityHint).toBe('/cancion/song0');
+    expect(screen.getByText('song 10')).toBeTruthy();
+  });
+
+  test('test_weeklyRankingError_isShown', async () => {
+    jest.mocked(getRecommendations).mockResolvedValue({
+      ok: true,
+      data: { mode: 'ranking', reason: 'noTaste', ranking: { albums: [], songs: [] } },
+    });
+    jest.mocked(getWeeklyRanking).mockResolvedValue({
+      ok: false,
+      errors: { form: 'Ranking caído.' },
+      needsLogin: false,
+      notFound: false,
+    });
+    jest.mocked(getActivity).mockResolvedValue(emptyActivity);
+
+    await render(<HomeScreen />);
+
+    expect(await screen.findByText('Ranking caído.')).toBeTruthy();
   });
 });
 
