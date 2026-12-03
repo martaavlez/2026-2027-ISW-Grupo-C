@@ -26,11 +26,13 @@ describeIfDatabase('Panel del administrador (integración)', () => {
     await query("DELETE FROM users WHERE email LIKE '%@adm.test'");
   }
 
+  let passwordHash;
   async function insertUser(username, role = 'user') {
+    passwordHash ??= await hashPassword(PASSWORD);
     const { rows } = await query(
       `INSERT INTO users (name, username, email, password_hash, role, privacy_accepted_at)
        VALUES ($1, $1, $2, $3, $4, now()) RETURNING id::text AS id`,
-      [username, `${username}@adm.test`, await hashPassword(PASSWORD), role],
+      [username, `${username}@adm.test`, passwordHash, role],
     );
     return rows[0].id;
   }
@@ -89,7 +91,7 @@ describeIfDatabase('Panel del administrador (integración)', () => {
     ids.admin = await insertUser('adm_jefa', 'admin');
     for (const name of ['ana', 'bea', 'carla', 'dani', 'eva'])
       ids[name] = await insertUser(`adm_${name}`);
-  });
+  }, 30_000);
 
   afterAll(async () => {
     await cleanUp();
