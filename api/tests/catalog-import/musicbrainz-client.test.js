@@ -19,7 +19,7 @@ function clientWith(fetchFn, clock = { time: 0 }) {
   });
   const client = createMusicBrainzClient({
     baseUrl: 'https://mb.test/ws/2',
-    userAgent: 'Repeat/test ( contacto )',
+    userAgent: 'Hertz/test ( contacto )',
     fetchFn,
     sleep,
     now: () => clock.time,
@@ -43,7 +43,7 @@ test('test_searchReleaseGroups_whenCalled_sendsUserAgentAndQuery', async () => {
   const page = await client.searchReleaseGroups({ tag: 'rock', limit: 250, offset: 100 });
 
   const [url, options] = fetchFn.mock.calls[0];
-  expect(options.headers['User-Agent']).toBe('Repeat/test ( contacto )');
+  expect(options.headers['User-Agent']).toBe('Hertz/test ( contacto )');
   expect(url.pathname).toBe('/ws/2/release-group');
   expect(url.searchParams.get('limit')).toBe('100');
   expect(url.searchParams.get('offset')).toBe('100');

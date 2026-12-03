@@ -41,7 +41,7 @@ function buildReleaseGroupQuery(tag, releasedSince) {
 
 /**
  * Cliente de la API pública de MusicBrainz (RNF-10):
- * una petición por segundo como máximo, identificándose con el User-Agent de Repeat.
+ * una petición por segundo como máximo, identificándose con el User-Agent de Hertz.
  */
 function createMusicBrainzClient({
   baseUrl,

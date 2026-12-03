@@ -1,4 +1,4 @@
-// Convierte las respuestas de MusicBrainz en los datos que guarda Repeat (RI-06, RI-07, RI-08).
+// Convierte las respuestas de MusicBrainz en los datos que guarda Hertz (RI-06, RI-07, RI-08).
 
 const ALBUM_TYPES = { album: 'album', ep: 'ep', single: 'single' };
 const COVER_ART_URL = 'https://coverartarchive.org/release-group';

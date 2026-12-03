@@ -1,6 +1,6 @@
 # ADR-0003. REVISIÓN DEL CATÁLOGO MUSICAL MEDIANTE UN AGENTE DE IA SUPERVISADO
 
-**Estado:** Aceptado  
+**Estado:** Aceptado · sin implementar (las HU-21 y HU-22 quedan para un sprint posterior)  
 **Fecha:** 06/11/2026  
 **Requisitos relacionados:** RN-22, RNF-07 · HU-21, HU-22
 

@@ -1,4 +1,4 @@
-# Base de datos de Repeat
+# Base de datos de Hertz
 
 Esquema relacional en PostgreSQL 16 que implementa los requisitos de información (RI) y las reglas de negocio (RN) que pueden comprobarse en la propia base de datos.
 
@@ -8,38 +8,43 @@ Esquema relacional en PostgreSQL 16 que implementa los requisitos de informació
 |---|---|
 | `schema.sql` | Tipos enumerados, 30 tablas, claves, restricciones e índices |
 | `seed.sql` | Datos de prueba ficticios |
-| `migrations/` | Cambios del esquema para bases de datos que ya existen |
-| `modelo-conceptual/` | Modelo conceptual (diagramas de clases, imágenes y archivo editable de draw.io) |
+| `migrations/` | Cambios del esquema para bases de datos que ya existen (001 a 007) |
+
+El modelo conceptual (diagramas de clases e imágenes, con el archivo editable de draw.io) está en [docs/modelo](../docs/modelo/modelo-conceptual.md).
 
 ## Cómo se ejecuta
 
 ```bash
-createdb repeat
-psql -d repeat -f schema.sql
-psql -d repeat -f seed.sql
+createdb hertz
+psql -d hertz -f schema.sql
+psql -d hertz -f seed.sql
 ```
 
-`schema.sql` se ejecuta sobre una base de datos vacía. Para empezar de cero, borra la base de datos (`dropdb repeat`) y vuelve a crearla.
+`schema.sql` se ejecuta sobre una base de datos vacía. Para empezar de cero, borra la base de datos (`dropdb hertz`) y vuelve a crearla.
 
 Cuando se añade algo al esquema, en `migrations/` hay un archivo para aplicarlo a una base de datos que ya existe, sin borrarla:
 
 ```bash
-psql -d repeat -f migrations/001-fotos-artistas.sql
-psql -d repeat -f migrations/002-portada-tableros.sql
-psql -d repeat -f migrations/003-fotos-usuarios.sql
-psql -d repeat -f migrations/004-imagen-comunidades.sql
-psql -d repeat -f migrations/005-companero.sql
-psql -d repeat -f migrations/006-avisos-leidos.sql
-psql -d repeat -f migrations/007-aviso-publicacion-eliminada.sql
+psql -d hertz -f migrations/001-fotos-artistas.sql
+psql -d hertz -f migrations/002-portada-tableros.sql
+psql -d hertz -f migrations/003-fotos-usuarios.sql
+psql -d hertz -f migrations/004-imagen-comunidades.sql
+psql -d hertz -f migrations/005-companero.sql
+psql -d hertz -f migrations/006-avisos-leidos.sql
+psql -d hertz -f migrations/007-aviso-publicacion-eliminada.sql
 ```
+
+## Base de datos publicada
+
+La base de datos de la versión publicada está en Neon y tiene aplicadas las migraciones 001 a 007. La cadena de conexión solo está en las variables de entorno de Render y nunca se sube al repositorio.
 
 ## Datos de prueba
 
-Todos los usuarios y el catálogo son inventados. La contraseña de todos los usuarios es `Repeat2026` (guardada cifrada con bcrypt).
+Todos los usuarios y el catálogo son inventados. La contraseña de todos los usuarios es `Hertz2026` (guardada cifrada con bcrypt).
 
 | Usuario | Rol | Notas |
 |---|---|---|
-| admin | Administrador de la plataforma | Resuelve la denuncia y la incidencia de ejemplo |
+| admin | Administrador de la plataforma | Entra directamente al panel de administración (`/admin`) |
 | lucia.vinilo | Usuario | Crea la comunidad de ejemplo |
 | marco_casete | Usuario | |
 | nora.eco | Usuario | |

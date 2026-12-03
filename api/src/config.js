@@ -58,7 +58,7 @@ const config = {
     // RNF-10: MusicBrainz exige que cada aplicación se identifique con su User-Agent.
     userAgent:
       process.env.MUSICBRAINZ_USER_AGENT ||
-      'Repeat/1.0.0 ( https://github.com/martaavlez/2026-2027-ISW-Grupo-C )',
+      'Hertz/1.0.0 ( https://github.com/martaavlez/2026-2027-ISW-Grupo-C )',
   },
   catalogImport: {
     enabled: process.env.IMPORT_ENABLED === 'true',
