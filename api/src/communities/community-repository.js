@@ -19,7 +19,15 @@ const FIND = `
          u.username AS "creatorUsername",
          (SELECT count(*)::int FROM community_memberships m WHERE m.community_id = c.id) AS "membersCount",
          (SELECT m.role FROM community_memberships m
-           WHERE m.community_id = c.id AND m.user_id = $2) AS "myRole"
+           WHERE m.community_id = c.id AND m.user_id = $2) AS "myRole",
+         EXISTS (SELECT 1 FROM community_requests r
+                  WHERE r.community_id = c.id AND r.user_id = $2 AND r.status = 'pending'
+                    AND r.kind = 'request') AS "requestPending",
+         (SELECT count(*)::int FROM community_expulsions e
+           WHERE e.community_id = c.id AND e.user_id = $2) AS expulsions,
+         (SELECT count(*)::int FROM community_requests r JOIN users ru ON ru.id = r.user_id
+           WHERE r.community_id = c.id AND r.status = 'pending' AND r.kind = 'request'
+             AND ru.status = 'active') AS "pendingRequests"
     FROM communities c LEFT JOIN users u ON u.id = c.creator_id AND u.status = 'active'
    WHERE c.id = $1`;
 

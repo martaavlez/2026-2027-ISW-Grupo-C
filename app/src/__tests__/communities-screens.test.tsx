@@ -1,4 +1,5 @@
-// HU-14 · Crear una comunidad, HU-29 · Editarla y HU-51 · Eliminarla, desde la app.
+// HU-14 · Crear una comunidad, HU-29 · Editarla, HU-51 · Eliminarla y entrar y salir de ella
+// (HU-30, HU-52, HU-54 y HU-53), desde la app.
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 
 import CommunitiesScreen from '../app/comunidades';
@@ -11,6 +12,11 @@ import {
   getCommunities,
   getCommunity,
   getMyCommunities,
+  answerCommunityRequest,
+  getCommunityRequests,
+  joinCommunity,
+  leaveCommunity,
+  requestCommunityAccess,
   updateCommunity,
   uploadCommunityImage,
   type Community,
@@ -35,6 +41,11 @@ jest.mock('../services/communities-api', () => ({
   getMyCommunities: jest.fn(),
   updateCommunity: jest.fn(),
   deleteCommunity: jest.fn(),
+  joinCommunity: jest.fn(),
+  requestCommunityAccess: jest.fn(),
+  getCommunityRequests: jest.fn(),
+  answerCommunityRequest: jest.fn(),
+  leaveCommunity: jest.fn(),
 }));
 jest.mock('../features/profile/pickPhoto', () => ({ pickPhoto: jest.fn() }));
 
@@ -53,6 +64,7 @@ const failure = (errors: Record<string, string>) => ({
 beforeEach(() => {
   jest.clearAllMocks();
   clearSession();
+  jest.mocked(getCommunityRequests).mockResolvedValue({ ok: true, data: { items: [] } });
 });
 
 describe('HU-14 · Nueva comunidad', () => {
@@ -317,5 +329,148 @@ describe('HU-29 · Editar una comunidad y HU-51 · Eliminarla', () => {
         params: { aviso: 'caducada' },
       }),
     );
+  });
+});
+
+describe('Entrar y salir: HU-30, HU-52, HU-54 y HU-53', () => {
+  const base: Community = {
+    id: '9',
+    name: 'Indie de madrugada',
+    description: 'Para escuchar de noche',
+    rules: null,
+    access: 'public',
+    imageUrl: null,
+    membersCount: 3,
+    myRole: null,
+    createdAt: '2026-11-30',
+    creator: { username: 'ana' },
+    entry: 'join',
+    pendingRequests: null,
+  };
+
+  async function open(data: Partial<Community>, withSession = true) {
+    if (withSession) saveSession(session);
+    jest.mocked(getCommunity).mockResolvedValue({ ok: true, data: { ...base, ...data } });
+    await render(<CommunityScreen />);
+    await screen.findByText('INDIE DE MADRUGADA');
+  }
+
+  test('test_PA_30_01_public_join_reloadsAsMember', async () => {
+    jest.mocked(joinCommunity).mockResolvedValue({ ok: true, data: { role: 'member' } });
+    await open({});
+
+    jest.mocked(getCommunity).mockResolvedValue({
+      ok: true,
+      data: { ...base, myRole: 'member', entry: null, membersCount: 4 },
+    });
+    await fireEvent.press(screen.getByLabelText('Unirme'));
+
+    expect(joinCommunity).toHaveBeenCalledWith('tok', '9');
+    expect(await screen.findByText('ERES MIEMBRO')).toBeTruthy();
+    expect(screen.getByLabelText('Abandonar comunidad')).toBeTruthy();
+    expect(screen.queryByLabelText('Editar')).toBeNull();
+  });
+
+  test('test_PA_52_01_private_requestAccess_thenSaysItIsPending', async () => {
+    jest.mocked(requestCommunityAccess).mockResolvedValue({ ok: true, data: { entry: 'pending' } });
+    await open({ access: 'private', entry: 'request' });
+    expect(screen.queryByLabelText('Unirme')).toBeNull();
+
+    jest.mocked(getCommunity).mockResolvedValue({
+      ok: true,
+      data: { ...base, access: 'private', entry: 'pending' },
+    });
+    await fireEvent.press(screen.getByLabelText('Solicitar acceso'));
+
+    expect(requestCommunityAccess).toHaveBeenCalledWith('tok', '9');
+    expect(await screen.findByText('SOLICITUD ENVIADA · ESPERANDO RESPUESTA')).toBeTruthy();
+  });
+
+  test('test_RN_17_banned_orVisitor_cannotJoin_andErrorsAreShown', async () => {
+    await open({ entry: 'banned' });
+    expect(screen.getByText(/ya no puedes volver a solicitar el acceso/)).toBeTruthy();
+    expect(screen.queryByLabelText('Unirme')).toBeNull();
+    await screen.unmount();
+
+    clearSession();
+    await open({ entry: null }, false);
+    expect(screen.getByText('INICIA SESIÓN PARA UNIRTE →').props.accessibilityHint).toBe('/acceso');
+    await screen.unmount();
+
+    jest
+      .mocked(joinCommunity)
+      .mockResolvedValue(
+        failure({ form: 'Te expulsaron de esta comunidad: para volver, solicita el acceso.' }),
+      );
+    await open({});
+    await fireEvent.press(screen.getByLabelText('Unirme'));
+    expect(await screen.findByText(/Te expulsaron de esta comunidad/)).toBeTruthy();
+  });
+
+  test('test_PA_54_01_02_admin_seesRequests_acceptsAndRejects', async () => {
+    jest.mocked(getCommunityRequests).mockResolvedValue({
+      ok: true,
+      data: {
+        items: [
+          { id: '3', createdAt: '', username: 'bea', name: 'Bea', photoUrl: null, expulsions: 0 },
+          { id: '4', createdAt: '', username: 'dani', name: 'Dani', photoUrl: null, expulsions: 1 },
+        ],
+      },
+    });
+    jest
+      .mocked(answerCommunityRequest)
+      .mockResolvedValue({ ok: true, data: { status: 'accepted' } });
+    await open({ myRole: 'admin', entry: null, pendingRequests: 2 });
+
+    expect(await screen.findByText('SOLICITUDES DE ACCESO · 2')).toBeTruthy();
+    expect(screen.getByText('Dani · Ya le expulsaron una vez')).toBeTruthy();
+    await fireEvent.press(screen.getByLabelText('Aceptar la solicitud de @bea'));
+    await waitFor(() => expect(answerCommunityRequest).toHaveBeenCalledWith('tok', '9', '3', true));
+    await fireEvent.press(screen.getByLabelText('Rechazar la solicitud de @dani'));
+    await waitFor(() =>
+      expect(answerCommunityRequest).toHaveBeenCalledWith('tok', '9', '4', false),
+    );
+    expect(getCommunityRequests).toHaveBeenCalledTimes(3);
+  });
+
+  test('test_HU_54_withoutRequests_saysSo_andMembersDoNotSeeTheList', async () => {
+    await open({ myRole: 'main_admin', entry: null, pendingRequests: 0 });
+    expect(await screen.findByText('No hay solicitudes pendientes.')).toBeTruthy();
+    await screen.unmount();
+
+    await open({ myRole: 'member', entry: null });
+    expect(screen.queryByText(/SOLICITUDES DE ACCESO/)).toBeNull();
+    expect(getCommunityRequests).toHaveBeenCalledTimes(1);
+  });
+
+  test('test_PA_53_01_leave_asksFirst_andReloads', async () => {
+    jest.mocked(leaveCommunity).mockResolvedValue({ ok: true, data: { left: true } });
+    await open({ myRole: 'member', entry: null, access: 'private' });
+
+    await fireEvent.press(screen.getByLabelText('Abandonar comunidad'));
+    expect(screen.getByText('¿ABANDONAR LA COMUNIDAD?')).toBeTruthy();
+    expect(screen.getByText(/tendrás que solicitar el acceso otra vez/)).toBeTruthy();
+    jest.mocked(getCommunity).mockResolvedValue({
+      ok: true,
+      data: { ...base, access: 'private', entry: 'request' },
+    });
+    await fireEvent.press(screen.getByLabelText('Sí, abandonar'));
+
+    expect(leaveCommunity).toHaveBeenCalledWith('tok', '9');
+    expect(await screen.findByLabelText('Solicitar acceso')).toBeTruthy();
+  });
+
+  test('test_PA_53_03_lastAdmin_isToldToNameAnotherFirst', async () => {
+    jest.mocked(leaveCommunity).mockResolvedValue(
+      failure({
+        form: 'Eres el único administrador: antes de irte, nombra a otro administrador o elimina la comunidad.',
+      }),
+    );
+    await open({ myRole: 'main_admin', entry: null });
+
+    await fireEvent.press(screen.getByLabelText('Abandonar comunidad'));
+    await fireEvent.press(screen.getByLabelText('Sí, abandonar'));
+
+    expect(await screen.findByText(/Eres el único administrador/)).toBeTruthy();
   });
 });

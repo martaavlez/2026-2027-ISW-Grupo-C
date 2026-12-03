@@ -1,7 +1,12 @@
 // HU-14 · Llamadas a la API de comunidades.
 import {
+  answerCommunityRequest,
   createCommunity,
   deleteCommunity,
+  getCommunityRequests,
+  joinCommunity,
+  leaveCommunity,
+  requestCommunityAccess,
   getCommunities,
   getCommunity,
   getMyCommunities,
@@ -88,4 +93,30 @@ test('test_HU_29_51_updateAndDelete_sendTheTokenAndOnlyTheChanges', async () => 
     method: 'DELETE',
     headers: { Authorization: 'Bearer tok' },
   });
+});
+
+test('test_membershipCalls_useTheRightPaths_withTheToken', async () => {
+  const fetchFn = jest.fn().mockResolvedValue(response(200, {}));
+  await joinCommunity('tok', '9', fetchFn);
+  await requestCommunityAccess('tok', '9', fetchFn);
+  await getCommunityRequests('tok', '9', fetchFn);
+  await answerCommunityRequest('tok', '9', '3', true, fetchFn);
+  await answerCommunityRequest('tok', '9', '4/x', false, fetchFn);
+  await leaveCommunity('tok', '9', fetchFn);
+  expect(
+    fetchFn.mock.calls.map(([url, init]) => [
+      init.method,
+      url.replace('http://localhost:3000', ''),
+    ]),
+  ).toEqual([
+    ['POST', '/communities/9/join'],
+    ['POST', '/communities/9/requests'],
+    ['GET', '/communities/9/requests'],
+    ['POST', '/communities/9/requests/3/accept'],
+    ['POST', '/communities/9/requests/4%2Fx/reject'],
+    ['POST', '/communities/9/leave'],
+  ]);
+  expect(fetchFn.mock.calls.every(([, init]) => init.headers.Authorization === 'Bearer tok')).toBe(
+    true,
+  );
 });

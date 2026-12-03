@@ -1,4 +1,5 @@
 // HU-14 · Crear una comunidad, y consultarlas. HU-29 · Editarla y HU-51 · Eliminarla.
+// HU-30 · Unirse, HU-52 · Solicitar acceso, HU-54 · Responder solicitudes y HU-53 · Abandonar.
 // Quien actúa lo saca la API del token.
 import { API_URL } from './api-url';
 import type { FieldErrors } from './api';
@@ -20,10 +21,29 @@ export type CommunitySummary = {
   myRole: CommunityRole | null;
 };
 
+/**
+ * Cómo puedes entrar (RN-17): 'join' unirte (pública), 'request' solicitar acceso, 'pending'
+ * solicitud enviada, 'banned' ya no puedes, o null si ya eres miembro o no tienes sesión.
+ */
+export type CommunityEntry = 'join' | 'request' | 'pending' | 'banned' | null;
+
 export type Community = CommunitySummary & {
   rules: string | null;
   createdAt: string;
   creator: { username: string } | null;
+  entry?: CommunityEntry;
+  /** Solo para sus administradores: cuántas solicitudes de acceso hay pendientes (HU-54). */
+  pendingRequests?: number | null;
+};
+
+export type AccessRequest = {
+  id: string;
+  createdAt: string;
+  username: string;
+  name: string;
+  photoUrl: string | null;
+  /** Veces que le han expulsado de esta comunidad (RN-17). */
+  expulsions: number;
 };
 
 export type CommunityForm = {
@@ -133,4 +153,50 @@ export function updateCommunity(
 /** HU-51 · PA-51-01: la elimina con sus publicaciones; sus miembros reciben un aviso. */
 export function deleteCommunity(token: string, id: string, fetchFn: typeof fetch = fetch) {
   return send<{ deleted: true }>(communityPath(id), { method: 'DELETE' }, token, fetchFn);
+}
+
+/** HU-30 · PA-30-01: en una comunidad pública pasas a ser miembro al momento. */
+export function joinCommunity(token: string, id: string, fetchFn: typeof fetch = fetch) {
+  return send<{ role: 'member' }>(`${communityPath(id)}/join`, { method: 'POST' }, token, fetchFn);
+}
+
+/** HU-52 · PA-52-01: la solicitud llega a sus administradores. */
+export function requestCommunityAccess(token: string, id: string, fetchFn: typeof fetch = fetch) {
+  return send<{ entry: 'pending' }>(
+    `${communityPath(id)}/requests`,
+    { method: 'POST' },
+    token,
+    fetchFn,
+  );
+}
+
+/** HU-54 · Las solicitudes pendientes (solo sus administradores). */
+export function getCommunityRequests(token: string, id: string, fetchFn: typeof fetch = fetch) {
+  return send<{ items: AccessRequest[] }>(
+    `${communityPath(id)}/requests`,
+    { method: 'GET' },
+    token,
+    fetchFn,
+  );
+}
+
+/** HU-54 · PA-54-01 y PA-54-02: la acepta o la rechaza; quien la pidió recibe un aviso. */
+export function answerCommunityRequest(
+  token: string,
+  id: string,
+  requestId: string,
+  accept: boolean,
+  fetchFn: typeof fetch = fetch,
+) {
+  return send<{ status: 'accepted' | 'rejected' }>(
+    `${communityPath(id)}/requests/${encodeURIComponent(requestId)}/${accept ? 'accept' : 'reject'}`,
+    { method: 'POST' },
+    token,
+    fetchFn,
+  );
+}
+
+/** HU-53 · Dejas la comunidad (el único administrador no puede, RN-04). */
+export function leaveCommunity(token: string, id: string, fetchFn: typeof fetch = fetch) {
+  return send<{ left: true }>(`${communityPath(id)}/leave`, { method: 'POST' }, token, fetchFn);
 }
