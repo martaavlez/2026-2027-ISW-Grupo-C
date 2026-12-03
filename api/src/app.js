@@ -32,6 +32,9 @@ const { createRecommendationRepository } = require('./home/recommendation-reposi
 const { createRecommendationService } = require('./home/recommendation-service');
 const { createCommunityRouter } = require('./routes/communities');
 const { createMembershipRouter } = require('./routes/memberships');
+const { createPostRouter } = require('./routes/posts');
+const { createPostRepository } = require('./posts/post-repository');
+const { createPostService } = require('./posts/post-service');
 const { createCatalogRouter } = require('./routes/catalog');
 const { createFavoriteRouter } = require('./routes/favorites');
 const { createBlockRouter } = require('./routes/blocks');
@@ -107,6 +110,7 @@ function createDefaultServices(db) {
     membershipService: createMembershipService({
       memberships: createMembershipRepository(db.pool),
     }),
+    postService: createPostService({ posts: createPostRepository(db.pool) }),
     ratingService: createRatingService({ ratings, catalog }),
     reviewService: createReviewService({ reviews, catalog }),
     searchService: createSearchService({ searchRepository: createSearchRepository(db.pool) }),
@@ -160,6 +164,7 @@ function createApp({
   favoriteChangesLimit,
   reportLimit,
   communityChangesLimit,
+  postChangesLimit,
   profileChangesLimit,
   boardChangesLimit,
 }) {
@@ -209,6 +214,7 @@ function createApp({
   app.use(createReportRouter(services.reportService, reportLimit));
   app.use(createCommunityRouter(services.communityService, communityChangesLimit));
   app.use(createMembershipRouter(services.membershipService, communityChangesLimit));
+  app.use(createPostRouter(services.postService, postChangesLimit));
   app.use(createAccountRouter(services.accountService, profileChangesLimit));
   app.use(createBoardRouter(services.boardService, boardChangesLimit));
   app.use(createHomeRouter(services));

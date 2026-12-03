@@ -60,6 +60,10 @@ jest.mock('../services/communities-api', () => ({
   setCommunityAdmin: jest.fn(),
   expelFromCommunity: jest.fn(),
 }));
+jest.mock('../services/posts-api', () => ({
+  getPosts: jest.fn(() => new Promise(() => {})),
+  getPostReports: jest.fn(() => new Promise(() => {})),
+}));
 jest.mock('../features/profile/pickPhoto', () => ({ pickPhoto: jest.fn() }));
 
 const session = {
