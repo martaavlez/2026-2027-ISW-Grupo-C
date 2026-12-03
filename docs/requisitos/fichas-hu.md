@@ -2,7 +2,7 @@
 
 Cada historia de usuario es un requisito funcional (RF). Cada ficha incluye el identificador, la estimación, la prioridad MoSCoW, las dependencias, la clasificación, la historia y sus pruebas de aceptación en Gherkin. Cada escenario tiene un identificador (PA-número de historia-número de escenario) y una etiqueta que indica qué verifica: `@RF` para la funcionalidad, o `@RN-xx` / `@RNF-xx` para una regla de negocio o un requisito no funcional concreto. La relación de cada historia con los requisitos de información, las reglas de negocio y los requisitos no funcionales está en la [matriz de trazabilidad](trazabilidad.md).
 
-Las historias HU-45 a HU-59 salen de dividir historias que agrupaban varias funcionalidades independientes; cada ficha indica de qué historia sale.
+Las historias HU-45 a HU-59 salen de dividir historias que agrupaban varias funcionalidades independientes; cada ficha indica de qué historia sale. La HU-60 se añadió durante el Sprint 2, al implementar el perfil; los cambios que surgieron al implementar están recogidos en [cambios durante la implementación](../sprint-2/cambios-durante-la-implementacion.md).
 
 ## Índice
 
@@ -939,6 +939,33 @@ Escenario: PA-56-01 · Desbloqueo
   Entonces puede volver a ver mi contenido público
 ```
 
+### HU-60 · Elegir mi compañero
+
+| Identificador | Estimación | Prioridad MoSCoW | Dependencias | Clasificación |
+| --- | --- | --- | --- | --- |
+| HU-60 | 2 puntos | Could | HU-06 | RF |
+
+> **Como** usuario registrado  
+> **quiero** elegir un gusanillo como compañero de mi perfil  
+> **para** darle a mi perfil un toque personal.
+
+*Se añadió en el Sprint 2, a partir del diseño de Hertz (pantalla HertzCompanero).*
+
+```gherkin
+@RF
+Escenario: PA-60-01 · Elección de un compañero
+  Dado que estoy en mi perfil
+  Cuando elijo uno de los gusanillos como compañero y guardo
+  Entonces aparece junto a mi nombre en mi perfil
+  Y también lo ven quienes consultan mi perfil
+
+@RF
+Escenario: PA-60-02 · Sin compañero
+  Dado que tengo un compañero elegido
+  Cuando elijo «ninguno» y guardo
+  Entonces mi perfil se muestra sin compañero
+```
+
 ---
 
 ## Épica 5 · Organización de la música
@@ -1062,7 +1089,7 @@ Escenario: PA-49-01 · Quitar una canción
 
 | Identificador | Estimación | Prioridad MoSCoW | Dependencias | Clasificación |
 | --- | --- | --- | --- | --- |
-| HU-26 | 2 puntos | Should | HU-09 | RF |
+| HU-26 | 3 puntos | Should | HU-09 | RF |
 
 > **Como** propietario de un tablero  
 > **quiero** modificar su nombre y su descripción  
@@ -1080,7 +1107,16 @@ Escenario: PA-26-02 · Tablero de otro usuario
   Dado que el tablero es de otro usuario
   Cuando lo consulto
   Entonces no tengo la opción de editarlo ni eliminarlo
+
+@RF
+Escenario: PA-26-03 · Portada del tablero
+  Dado que soy el propietario de un tablero con canciones o álbumes
+  Cuando elijo como portada la carátula de uno de sus elementos y guardo los cambios
+  Entonces el tablero se muestra con esa portada
+  Y si no he elegido ninguna, se muestra la carátula del primer elemento que añadí
 ```
+
+*El escenario PA-26-03 se añadió en el Sprint 2: en el perfil, cada tablero se muestra como una caja de CD con la portada de uno de sus elementos.*
 
 ### HU-50 · Eliminar un tablero
 
@@ -1186,6 +1222,8 @@ Escenario: PA-11-02 · Invitación a una comunidad
   Cuando abro el correo
   Entonces tiene un enlace para aceptarla o rechazarla en la web
 ```
+
+*Estado en el Sprint 2: los avisos ya se generan y se ven en la web (campana con el número de avisos sin leer y pantalla de avisos con enlace a lo que los provoca). Queda pendiente el envío por correo, que necesita un servicio de correo externo; por eso PA-11-01 y PA-11-02 todavía no se cumplen.*
 
 ### HU-12 · Ver recomendaciones personalizadas
 

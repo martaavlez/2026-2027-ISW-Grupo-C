@@ -1,5 +1,5 @@
 -- =====================================================================
--- Repeat · Esquema de la base de datos (PostgreSQL 16)
+-- Hertz · Esquema de la base de datos (PostgreSQL 16)
 -- Tarea 5 del Sprint 2. Se obtiene de los requisitos de información
 -- RI-01 a RI-21 y aplica las restricciones de los RI y de las reglas de
 -- negocio que se pueden comprobar en la propia base de datos.

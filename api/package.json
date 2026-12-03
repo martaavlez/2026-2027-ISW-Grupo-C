@@ -1,7 +1,7 @@
 {
-  "name": "repeat-api",
+  "name": "hertz-api",
   "version": "1.0.0",
-  "description": "API REST de Repeat",
+  "description": "API REST de Hertz",
   "main": "src/server.js",
   "directories": {
     "test": "tests"

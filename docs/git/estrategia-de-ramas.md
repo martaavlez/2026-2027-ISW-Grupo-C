@@ -7,10 +7,12 @@ El equipo sigue **GitHub Flow simplificado**, con una rama de integración. Ning
 | Rama | Para qué sirve | Quién escribe en ella |
 | --- | --- | --- |
 | `main` | Versión estable que se entrega y se despliega. Está protegida. | Solo se fusiona `develop` mediante pull request aprobado. |
-| `develop` | Rama de integración donde se juntan las historias terminadas. Está protegida. | Solo se fusionan ramas `feature/…` mediante pull request aprobado. |
+| `develop` | Rama de integración donde se juntan las historias terminadas. Está protegida. Cada cambio en ella se despliega en Render (API). | Solo se fusionan ramas `feature/…`, `fix/…` y `docs/…` mediante pull request aprobado. |
 | `feature/hu-XX-nombre-corto` | Una rama por historia de usuario. | La integrante que tiene asignada la historia. |
-| `fix/descripcion-corta` | Corrección de un error encontrado en `develop`. | Quien lo corrige. |
+| `fix/descripcion-corta` | Corrección de un error que no pertenece a una sola historia (por ejemplo, la conexión con la base de datos). | Quien lo corrige. |
 | `docs/descripcion-corta` | Cambios solo de documentación. | Quien la edita. |
+
+Si una historia agrupa varias que se hacen juntas, la rama lleva todos sus números (por ejemplo, `feature/hu-37-hu-13-hu-40-hu-57-admin`). Las correcciones de una historia se hacen en la rama de esa historia, no en una rama `fix/` aparte, para que todo su trabajo quede junto.
 
 El nombre de la rama de cada historia está en su tarea del Planner. Por ejemplo: `feature/hu-01-registro`, `feature/hu-02-inicio-sesion` o `feature/hu-20-importar-catalogo`.
 
@@ -48,8 +50,8 @@ gitGraph
    git push -u origin feature/hu-01-registro
    ```
 3. **Abre un pull request hacia `develop`** cuando la historia esté terminada. GitHub rellena la descripción con la [plantilla](../../.github/pull_request_template.md): descripción, issue relacionado (`Closes #número`) y lista de revisión.
-4. **Revisión:** otra integrante revisa el código, lo prueba y lo aprueba. El pipeline de CI tiene que estar en verde.
-5. **Fusión:** quien abrió el pull request lo fusiona con *Squash and merge*, para que cada historia quede como un solo commit en `develop`, y borra la rama.
+4. **Revisión:** otra integrante revisa el código, lo prueba en local y lo aprueba. El pipeline de CI tiene que estar en verde.
+5. **Fusión:** se fusiona con *Create a merge commit* y **la rama no se borra**, para que quede el historial de cada historia. Si el cambio necesita una migración de la base de datos, se aplica en Neon antes de fusionar (ver «Despliegue» en el [README](../../README.md)).
 6. **Entrega:** al final del Sprint se abre un pull request de `develop` a `main`, se revisa y se fusiona con *Create a merge commit*.
 
 Si `develop` ha cambiado mientras trabajabas, actualiza tu rama antes de abrir el pull request:
@@ -74,7 +76,7 @@ Formato: `tipo(ámbito): descripción breve en presente`.
 | `refactor` | Cambio de código que no cambia el comportamiento |
 | `chore` | Configuración, dependencias, pipeline |
 
-Ejemplos: `feat(hu-01): validar el formato del correo`, `test(hu-02): login con contraseña incorrecta`, `chore(ci): añadir informe de cobertura`.
+Ejemplos: `feat(hu-01): validar el formato del correo`, `test(hu-02): login con contraseña incorrecta`, `chore(ci): añadir informe de cobertura`, `docs: documentación del Sprint 2`.
 
 ## Reglas de protección
 

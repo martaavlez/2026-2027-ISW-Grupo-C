@@ -8,48 +8,49 @@ Las pruebas de aceptación (PA) son las de cada ficha de [fichas-hu.md](fichas-h
 
 | HU | Historia | Prioridad | RI | RN | RNF | Pruebas de aceptación | Pantalla / flujo en Figma | Contenedor C4 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| HU-01 | Registrarse | Must | RI-01, RI-02 | RN-01 | RNF-03, RNF-04, RNF-08 | PA-01-01 a 03 | A01, A02, A03 · Flujo 1 | Aplicación web, API, Base de datos |
-| HU-02 | Iniciar sesión | Must | RI-01 | RN-02 | RNF-03, RNF-11 | PA-02-01 a 04 | A04, A05, A06 · Flujo 1 | Aplicación web, API, Base de datos |
+| HU-01 | Registrarse | Must | RI-01, RI-02 | RN-01 | RNF-03, RNF-04, RNF-08, RNF-12 | PA-01-01 a 03 | A01, A02, A03 · Flujo 1 | Aplicación web, API, Base de datos |
+| HU-02 | Iniciar sesión | Must | RI-01 | RN-02 | RNF-03, RNF-11, RNF-12 | PA-02-01 a 04 | A04, A05, A06 · Flujo 1 | Aplicación web, API, Base de datos |
 | HU-17 | Cerrar sesión | Must | RI-01 | – | RNF-11 | PA-17-01 | A10 · Flujo 1 | Aplicación web, API, Base de datos |
 | HU-18 | Recuperar la contraseña | Should | RI-01 | RN-03 | RNF-03, RNF-10 | PA-18-01 a 05 | A07, A08, A09, A13 · Flujo 1 | Aplicación web, API, Base de datos · servicio de correo (externo) |
 | HU-19 | Eliminar mi cuenta | Should | RI-01, RI-21 | RN-04, RN-23 | RNF-04 | PA-19-01 a 02 | A11, A12 · Flujo 2 | Aplicación web, API, Base de datos |
 | HU-37 | Suspender a un usuario | Should | RI-01 | RN-02 | RNF-02 | PA-37-01 a 02 | A06, W06, W11 · Flujo 3 | Aplicación web, API, Base de datos |
-| HU-03 | Buscar contenido | Must | RI-01, RI-06, RI-07, RI-08, RI-13 | RN-12 | RNF-05, RNF-09, RNF-08 | PA-03-01 a 03 | M04, M05, M25, M26, M27, M28, M29 · Flujo 4 | Aplicación web, API, Base de datos |
-| HU-04 | Consultar una canción o un álbum | Must | RI-07, RI-08, RI-10 | RN-07, RN-08 | RNF-02, RNF-05, RNF-09 | PA-04-01 | M06, M07, M08, W02 · Flujo 4 | Aplicación web, API, Base de datos |
-| HU-59 | Consultar un artista | Must | RI-06 | – | RNF-05, RNF-09 | PA-59-01 | M06, M07, M08, W02 · Flujo 4 | Aplicación web, API, Base de datos |
+| HU-03 | Buscar contenido | Must | RI-01, RI-06, RI-07, RI-08, RI-13 | RN-12 | RNF-05, RNF-09, RNF-08, RNF-12 | PA-03-01 a 03 | M04, M05, M25, M26, M27, M28, M29 · Flujo 4 | Aplicación web, API, Base de datos |
+| HU-04 | Consultar una canción o un álbum | Must | RI-07, RI-08, RI-10 | RN-07, RN-08 | RNF-02, RNF-05, RNF-09, RNF-12 | PA-04-01 | M06, M07, M08, W02 · Flujo 4 | Aplicación web, API, Base de datos |
+| HU-59 | Consultar un artista | Must | RI-06 | – | RNF-05, RNF-09, RNF-10, RNF-12 | PA-59-01 | M06, M07, M08, W02 · Flujo 4 | Aplicación web, API, Base de datos |
 | HU-20 | Importar el catálogo | Must | RI-06, RI-07, RI-08 | RN-21 | RNF-05, RNF-10 | PA-20-01 a 04 | — (sin interfaz; resultados en W03) · Flujo 5 | API (importación diaria), Base de datos · MusicBrainz (externo) |
 | HU-21 | Revisar automáticamente el contenido importado | Should | RI-06, RI-07, RI-08, RI-09 | RN-22 | RNF-07 | PA-21-01 a 03 | W03 · Flujo 5 | API, Agente de IA, Base de datos |
 | HU-22 | Resolver las incidencias del catálogo | Should | RI-01, RI-09 | RN-22 | RNF-02, RNF-07 | PA-22-01 a 03 | W03 · Flujo 5 | Aplicación web, API, Base de datos |
 | HU-40 | Corregir contenido del catálogo | Should | RI-06, RI-07, RI-08 | – | RNF-02 | PA-40-01 | W03, W09, W10 · Flujo 5 | Aplicación web, API, Base de datos |
 | HU-57 | Eliminar contenido del catálogo | Should | RI-06, RI-07, RI-08 | RN-21, RN-23 | RNF-02 | PA-57-01 a 02 | W03, W09, W10 · Flujo 5 | Aplicación web, API, Base de datos |
-| HU-05 | Valorar una canción o un álbum | Must | RI-02, RI-10 | RN-05, RN-06, RN-07, RN-09 | RNF-08 | PA-05-01 a 04 | M07, M09, M10, W02 · Flujo 6 | Aplicación web, API, Base de datos |
-| HU-23 | Escribir una reseña | Must | RI-02, RI-10 | RN-06, RN-07, RN-08, RN-09 | – | PA-23-01 a 04 | M11, M12, W02 · Flujo 6 | Aplicación web, API, Base de datos |
-| HU-08 | Editar una reseña | Should | RI-10 | RN-07, RN-13 | – | PA-08-01 a 02 | P12, M13 · Flujo 6 | Aplicación web, API, Base de datos |
-| HU-47 | Eliminar una reseña | Should | RI-10 | RN-07, RN-13 | – | PA-47-01 | P12, M13 · Flujo 6 | Aplicación web, API, Base de datos |
+| HU-05 | Valorar una canción o un álbum | Must | RI-02, RI-10 | RN-05, RN-06, RN-07, RN-09 | RNF-08, RNF-12 | PA-05-01 a 04 | M07, M09, M10, W02 · Flujo 6 | Aplicación web, API, Base de datos |
+| HU-23 | Escribir una reseña | Must | RI-02, RI-10 | RN-06, RN-07, RN-08, RN-09 | RNF-12 | PA-23-01 a 04 | M11, M12, W02 · Flujo 6 | Aplicación web, API, Base de datos |
+| HU-08 | Editar una reseña | Should | RI-10 | RN-07, RN-13 | RNF-12 | PA-08-01 a 02 | P12, M13 · Flujo 6 | Aplicación web, API, Base de datos |
+| HU-47 | Eliminar una reseña | Should | RI-10 | RN-07, RN-13 | RNF-12 | PA-47-01 | P12, M13 · Flujo 6 | Aplicación web, API, Base de datos |
 | HU-36 | Denunciar una reseña | Should | RI-15 | RN-18 | – | PA-36-01 a 02 | M14, M15 · Flujo 7 | Aplicación web, API, Base de datos |
 | HU-13 | Revisar denuncias de reseñas | Should | RI-01, RI-10, RI-15, RI-17 | RN-07, RN-18 | RNF-02 | PA-13-01 a 03 | W04 · Flujo 7 | Aplicación web, API, Base de datos |
 | HU-44 | Crear mi ranking personal de un álbum | Could | RI-02, RI-20 | RN-08, RN-09, RN-25 | – | PA-44-01 a 07 | P15, M17, M18, M19, M21 · Flujo 17 | Aplicación web, API, Base de datos |
 | HU-06 | Consultar mi perfil | Must | RI-01, RI-10, RI-11, RI-12 | – | – | PA-06-01 | P01, P02, P10, P11, P12, P15, W05 · Flujo 8 | Aplicación web, API, Base de datos |
 | HU-45 | Editar mi perfil | Must | RI-01 | – | – | PA-45-01 | P01, P02, P10, P11, P12, P15, W05 · Flujo 8 | Aplicación web, API, Base de datos |
-| HU-24 | Consultar el perfil de otro usuario | Must | RI-01, RI-02, RI-04, RI-05 | RN-08, RN-12 | RNF-02 | PA-24-01 a 03 | P04, P06, P09, P14 · Flujo 8, Flujo 9 | Aplicación web, API, Base de datos |
+| HU-24 | Consultar el perfil de otro usuario | Must | RI-01, RI-02, RI-04, RI-05 | RN-08, RN-12 | RNF-02, RNF-12 | PA-24-01 a 03 | P04, P06, P09, P14 · Flujo 8, Flujo 9 | Aplicación web, API, Base de datos |
 | HU-43 | Configurar la privacidad de mi cuenta | Should | RI-02 | RN-08, RN-09 | RNF-02 | PA-43-01 a 03 | P03, P14, W05 · Flujo 8 | Aplicación web, API, Base de datos |
 | HU-10 | Seguir a un usuario | Should | RI-03 | RN-10 | – | PA-10-01 a 02 | P04, P05, P06, P16 · Flujo 9 | Aplicación web, API, Base de datos |
 | HU-48 | Dejar de seguir a un usuario | Should | RI-03 | – | – | PA-48-01 | P04, P05, P06, P16 · Flujo 9 | Aplicación web, API, Base de datos |
-| HU-41 | Enviar una solicitud de amistad | Should | RI-04, RI-17 | RN-11 | – | PA-41-01 a 02 | P04, P05, P13, P17, M16 · Flujo 9, Flujo 13 | Aplicación web, API, Base de datos |
-| HU-58 | Responder una solicitud de amistad | Should | RI-04, RI-17 | RN-11 | – | PA-58-01 a 02 | P04, P05, P13, P17, M16 · Flujo 9, Flujo 13 | Aplicación web, API, Base de datos |
-| HU-42 | Eliminar una amistad | Should | RI-03, RI-04 | RN-11 | – | PA-42-01 a 02 | P06 · Flujo 9 | Aplicación web, API, Base de datos |
+| HU-41 | Enviar una solicitud de amistad | Should | RI-04, RI-17 | RN-11 | RNF-12 | PA-41-01 a 02 | P04, P05, P13, P17, M16 · Flujo 9, Flujo 13 | Aplicación web, API, Base de datos |
+| HU-58 | Responder una solicitud de amistad | Should | RI-04, RI-17 | RN-11 | RNF-12 | PA-58-01 a 02 | P04, P05, P13, P17, M16 · Flujo 9, Flujo 13 | Aplicación web, API, Base de datos |
+| HU-42 | Eliminar una amistad | Should | RI-03, RI-04 | RN-11 | RNF-12 | PA-42-01 a 02 | P06 · Flujo 9 | Aplicación web, API, Base de datos |
 | HU-35 | Bloquear a un usuario | Should | RI-03, RI-04, RI-05 | RN-12 | – | PA-35-01 a 02 | P07, P08, P09 · Flujo 9 | Aplicación web, API, Base de datos |
 | HU-56 | Desbloquear a un usuario | Should | RI-05 | – | – | PA-56-01 | P07, P08, P09 · Flujo 9 | Aplicación web, API, Base de datos |
+| HU-60 | Elegir mi compañero | Could | RI-01 | – | – | PA-60-01 a 02 | HertzCompanero (diseño de Hertz) · Flujo 8 | Aplicación web, API, Base de datos |
 | HU-07 | Marcar un favorito | Must | RI-11 | – | – | PA-07-01 | P10, P11, T01 · Flujo 10 | Aplicación web, API, Base de datos |
 | HU-46 | Quitar un favorito | Must | RI-11 | – | – | PA-46-01 | P10, P11, T01 · Flujo 10 | Aplicación web, API, Base de datos |
 | HU-09 | Crear un tablero | Should | RI-02, RI-12 | RN-09, RN-14 | – | PA-09-01 a 03 | T02, T03, T04 · Flujo 11 | Aplicación web, API, Base de datos |
 | HU-25 | Añadir contenido a un tablero | Should | RI-12 | RN-14 | RNF-08 | PA-25-01 a 02 | T05, T06, T09, W08 · Flujo 11 | Aplicación web, API, Base de datos |
 | HU-49 | Quitar contenido de un tablero | Should | RI-12 | – | – | PA-49-01 | T05, T06, T09, W08 · Flujo 11 | Aplicación web, API, Base de datos |
-| HU-26 | Editar un tablero | Should | RI-12 | RN-13 | – | PA-26-01 a 02 | T05, T07, T08, T10, T11, W08 · Flujo 11 | Aplicación web, API, Base de datos |
+| HU-26 | Editar un tablero | Should | RI-12 | RN-13 | – | PA-26-01 a 03 | T05, T07, T08, T10, T11, W08 · Flujo 11 | Aplicación web, API, Base de datos |
 | HU-50 | Eliminar un tablero | Should | RI-12 | RN-13 | – | PA-50-01 | T05, T07, T08, T10, T11, W08 · Flujo 11 | Aplicación web, API, Base de datos |
 | HU-34 | Cambiar la privacidad de un tablero | Should | RI-02, RI-12 | RN-08, RN-15 | RNF-02 | PA-34-01 a 03 | T07, W08 · Flujo 11 | Aplicación web, API, Base de datos |
 | HU-27 | Seguir un tablero público | Could | RI-12, RI-17 | RN-15 | – | PA-27-01 a 02 | T02, T08, C14 · Flujo 11 | Aplicación web, API, Base de datos |
-| HU-11 | Recibir notificaciones por correo | Should | RI-17 | – | RNF-10 | PA-11-01 a 02 | M16, C14 · Flujo 13 | API, Base de datos · servicio de correo (externo) |
+| HU-11 | Recibir notificaciones por correo | Should | RI-17 | – | RNF-10 | PA-11-01 a 02 | M16, C14 · Flujo 13 | Aplicación web (campana y avisos), API, Base de datos · servicio de correo (externo, pendiente) |
 | HU-12 | Ver recomendaciones personalizadas | Could | RI-10, RI-11, RI-18 | RN-20 | – | PA-12-01 a 03 | M01, M02, M22, M23, W01 · Flujo 12 | Aplicación web, API, Base de datos |
 | HU-15 | Consultar el ranking semanal | Could | RI-10, RI-19 | RN-19 | – | PA-15-01 a 05 | M01, M02, M03, M22, M23, M24, W01 · Flujo 12 | Aplicación web, API, Base de datos |
 | HU-28 | Consultar la actividad de mis seguidos y amigos | Could | RI-03, RI-04, RI-16 | RN-08 | – | PA-28-01 a 03 | M01, M20, M22, M23, W01 · Flujo 12 | Aplicación web, API, Base de datos |
@@ -71,7 +72,7 @@ Las pruebas de aceptación (PA) son las de cada ficha de [fichas-hu.md](fichas-h
 
 | RI | Historias de las que sale |
 | --- | --- |
-| RI-01 · Usuario | HU-01, HU-02, HU-03, HU-06, HU-13, HU-17, HU-18, HU-19, HU-22, HU-24, HU-37, HU-45 |
+| RI-01 · Usuario | HU-01, HU-02, HU-03, HU-06, HU-13, HU-17, HU-18, HU-19, HU-22, HU-24, HU-37, HU-45, HU-60 |
 | RI-02 · Configuración de privacidad | HU-01, HU-05, HU-09, HU-23, HU-24, HU-34, HU-43, HU-44 |
 | RI-03 · Seguimiento | HU-10, HU-28, HU-35, HU-42, HU-48 |
 | RI-04 · Amistad | HU-24, HU-28, HU-35, HU-41, HU-42, HU-58 |
@@ -136,7 +137,8 @@ Las pruebas de aceptación (PA) son las de cada ficha de [fichas-hu.md](fichas-h
 | RNF-07 · Fiabilidad · supervisión de la IA | HU-21, HU-22 | Agente de IA, Base de datos | ADR-0003 |
 | RNF-08 · Usabilidad | HU-01, HU-03, HU-05, HU-25 | Aplicación web | – |
 | RNF-09 · Rendimiento | HU-03, HU-04, HU-59 | API, Base de datos | – |
-| RNF-10 · Compatibilidad | HU-11, HU-18, HU-20 | API | ADR-0002 |
+| RNF-10 · Compatibilidad | HU-11, HU-18, HU-20, HU-59 | API | ADR-0002, ADR-0005 |
+| RNF-12 · Seguridad · abuso | HU-01, HU-02, HU-03, HU-04, HU-05, HU-08, HU-23, HU-24, HU-41, HU-42, HU-47, HU-58, HU-59 | API | – |
 | RNF-11 · Seguridad · sesión | HU-02, HU-17 | Aplicación web, API | ADR-0004 |
 
 Los códigos de pantalla corresponden al prototipo de Figma, descrito en `docs/diseno/figma.md`; los flujos son los 17 flujos de usuario del tablero de FigJam del equipo.

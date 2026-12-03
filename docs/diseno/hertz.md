@@ -1,6 +1,6 @@
 # Hertz · Guía de diseño
 
-> Resume todo lo decidido sobre el diseño de **Hertz**, la app del Grupo C (Ingeniería del Software, Universidad Loyola). El documento oficial del proyecto, «Repeat · Sprint 0 y Sprint 1», sigue siendo la fuente de los requisitos. Hertz es el nombre oficial nuevo de la app.
+> Resume todo lo decidido sobre el diseño de **Hertz**, la app del Grupo C (Ingeniería del Software, Universidad Loyola). El documento oficial de los Sprints 0 y 1, escrito cuando la app aún se llamaba «Repeat» (nombre provisional), sigue siendo la fuente de los requisitos. Hertz es el nombre definitivo de la app.
 
 - **Lienzo con todas las pantallas:** https://claude.ai/artifact/8KyDxjUL9BAULczuR1yDMf (página «Hertz»: arriba el modo claro y debajo el modo oscuro). La página «Tema retro» del lienzo está **descartada por ahora**: no hay que usarla.
 - **Qué es:** red social para reseñar, valorar, organizar y compartir música. Web adaptable (ordenador y móvil), **sin reproducción de música**.
@@ -70,12 +70,13 @@
 - **En oscuro** se usan `cd/oscuro/cd_caja_transparente_oscuro.png` y `cd/oscuro/cd_disco_capa_superior_oscuro.png` (contorno claro, plástico ahumado), con la sombra en `#56504A`.
 - **Disco saliendo de la caja** (inicio y tablero abierto): el círculo y la capa del disco se desplazan unos 45 % del ancho hacia la derecha y la caja se queda en su sitio.
 - **Tablero sin contenido:** solo la caja, sin disco.
+- **Portada del tablero:** la carátula del elemento que elija su dueño al editarlo (PA-26-03); si no ha elegido ninguno, la del primer elemento que añadió.
 
 **Gusanillo compañero** (SVG en `hertz/gusanillos/`; en oscuro, `hertz/gusanillos/oscuro/`, con línea clara y cuerpo oscuro)
 - Hay cinco poses: hola, con cascos, de fiesta, patinando y en la disco.
 - Está dibujado como un tubo blanco con contorno negro, rayitas perpendiculares en el cuerpo, ojos de punto o cerrados y accesorios a línea.
 - **Es decoración.** Cada usuario elige el suyo, o ninguno, desde su perfil. Aparece pequeño junto al nombre (unos 130 px) y también en la entrada y como ilustración en el inicio.
-- No está en el documento de requisitos. Si se construye, hace falta una historia Could y un campo «compañero» en RI-01.
+- Lo recogen la **HU-60 · Elegir mi compañero** (Could) y el atributo «Compañero» de RI-01, añadidos en el Sprint 2.
 
 ## 5. Pantallas (lienzo, página «Hertz»)
 
@@ -88,24 +89,28 @@ Cada pantalla existe en claro (`pantallas/claro/Hertz*.dc.html`) y en oscuro (`p
 | Marca | `HertzMarca` | Logotipo, gusanillos, paleta, tipografía y botones. | — |
 | Inicio | `HertzInicio` | Disco de la semana saliendo de su caja, título enorme, Escribir reseña y Añadir a un tablero. **Ranking semanal** con selector Álbumes/Canciones, nota y número de valoraciones, y «Ver el top 10». **Para ti**: recomendaciones de álbum, canción y artista. Cinta inferior «Siguiendo y amigos» con la actividad. | HU-15, HU-12, HU-28 |
 | Perfil propio · Tableros | `HertzPerfil` | Nombre gigante con el compañero y el botón de lápiz, bio y estadísticas (reseñas, seguidores, siguiendo, amigos). Carpetas **Favoritos · Reseñas · Tableros**. Texto de ayuda de la prueba de usabilidad. Cajas de CD con el número de elementos y la privacidad. «+ Nuevo tablero». | HU-06, HU-09, RI-01, RI-12 |
-| Perfil · elegir compañero | `HertzCompanero` | Ventana con las cinco poses y «Sin compañero», más Cancelar y Guardar. | (extra) |
+| Perfil · elegir compañero | `HertzCompanero` | Ventana con las cinco poses y «Sin compañero», más Cancelar y Guardar. | HU-60, RI-01 |
 | Perfil de otra persona · Favoritos | `HertzOtroPerfil` | Su compañero. **Seguir** y **Enviar solicitud de amistad** como botones separados, y Bloquear en «•••». Carpeta Favoritos abierta con Canciones/Álbumes/Artistas y su visibilidad. | HU-24, HU-10, HU-41, HU-35, RI-11 |
 | Tablero abierto | `HertzTablero` | Caja con el disco saliendo, nombre gigante, dueño, número de elementos y **seguidores**. Opciones dentro del tablero: + Añadir canción o álbum, Editar, privacidad en tres opciones, y eliminar en «•••». Lista numerada con tipo (álbum o canción), tu nota y la fecha. | HU-25, HU-26, HU-34, HU-49, HU-50 |
 | Ficha de álbum | `HertzFicha` | Disco en su caja, ♡ Favorito y + A un tablero. Nota media con su distribución y datos. Título enorme y artista. **Tu valoración** de 1 a 5, que se guarda al pulsar; reseña opcional con privacidad y Publicar. Canciones con su nota media. **Tu ranking personal**: arrastrar para ordenar, mínimo 3, quitar con ×, añadir y privacidad, con el aviso de que no cuenta para la media. Reseñas visibles, con «Valoración rápida, sin texto» cuando no hay texto y denunciar en «•••». | HU-04, HU-05, HU-23, HU-44, HU-36, HU-07 |
 
 ## 6. Decisiones alineadas con el documento
 
-- Pestañas del perfil: solo **Favoritos** (canciones, álbumes y artistas), **Reseñas** y **Tableros**. Las comunidades no son una pestaña del perfil.
+- Pestañas del perfil: **Favoritos** (canciones, álbumes y artistas), **Reseñas** y **Tableros**. En tu propio perfil hay además **Amigos**, con las solicitudes de amistad recibidas y tus amigos (añadida en el Sprint 2, con las HU-41, HU-58 y HU-42). Las comunidades no son una pestaña del perfil.
+- Las listas largas del perfil (reseñas, favoritos y amigos) se muestran por partes, con «Ver más».
 - Privacidad en tres niveles en reseñas, tableros, rankings personales y favoritos: **público, solo amigos y privado**. El valor por defecto es público.
 - **Seguir ≠ amistad**: dos botones distintos. Al pulsar «Seguir» solo cambia a «Siguiendo» (fue el fallo grave de la prueba de usabilidad).
 - **Sin reproducción**: no hay botones de escuchar ni de muestra.
 - Los tableros contienen **canciones y álbumes**. Solo los públicos se pueden seguir.
 - Una reseña por elemento: nota obligatoria de 1 a 5 y texto opcional.
 - El ranking personal, por álbum, tiene un mínimo de 3 canciones y no afecta a la media ni al ranking semanal.
-- Las notificaciones son **por correo**, así que no hay campana en la barra.
+- Las notificaciones se ven en la web: **campana** en la barra superior con el número de avisos sin leer y una pantalla de avisos (`/avisos`). El envío por correo (HU-11) queda pendiente. *Cambió en el Sprint 2: al principio no había campana porque los avisos iban a ser solo por correo.*
+- El **administrador de la plataforma** no usa la navegación del resto de usuarios: entra a su propio panel (`/admin`) con una barra lateral en el ordenador (pestañas arriba en el móvil) y las secciones Resumen, Denuncias, Usuarios, Catálogo e Importaciones. Cada estado (pendiente, aceptada, suspendido…) lleva una etiqueta de color para que se vea de un vistazo qué falta por resolver.
 - Textos de ayuda de la prueba: en Tableros, «Crea tableros personalizados para organizar y guardar tus canciones y álbumes favoritos.»; en Comunidades, «Únete a las comunidades existentes o crea la tuya propia para compartir música.»
 
-## 7. Pantallas que faltan
+## 7. Pantallas que faltaban en el lienzo
+
+Estas pantallas no estaban en el lienzo de diseño y se hicieron directamente en el código durante el Sprint 2, con los mismos componentes. Solo queda sin hacer la parte del agente de IA (incidencias del catálogo, HU-21 y HU-22).
 
 1. Inicio en modo visitante: sin «Para ti» ni actividad, con una invitación a registrarse.
 2. Ficha de canción, como la de álbum pero sin ranking personal.
@@ -114,8 +119,8 @@ Cada pantalla existe en claro (`pantallas/claro/Hertz*.dc.html`) y en oscuro (`p
 5. Ranking semanal completo: top 10 de canciones y top 10 de álbumes.
 6. Comunidades: la lista con su subtítulo de ayuda, la comunidad con su feed y publicaciones, crear y editar, unirse o solicitar acceso, y miembros y moderación.
 7. Perfil: carpeta de Reseñas abierta (reseñas y rankings personales) y edición del perfil.
-8. Ajustes: privacidad por defecto, visibilidad de favoritos, bloqueados, apariencia (claro u oscuro) y eliminar la cuenta.
-9. Administración: incidencias del catálogo del agente de IA, denuncias, suspender usuarios y corregir o eliminar contenido.
+8. Ajustes: privacidad por defecto, visibilidad de favoritos, bloqueados y eliminar la cuenta, dentro del perfil (Privacidad). La apariencia sigue la preferencia del sistema.
+9. Administración: denuncias, suspender usuarios, corregir o eliminar contenido e importaciones, en el panel `/admin`. Las incidencias del agente de IA quedan pendientes.
 10. Versión móvil de todas las pantallas (columna única; la barra superior pasa a una barra de pestañas abajo).
 
 ## 8. Archivos de esta carpeta
