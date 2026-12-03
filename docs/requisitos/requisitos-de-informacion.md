@@ -38,6 +38,7 @@ Los requisitos de información describen los datos que el sistema debe almacenar
 | Contraseña | Texto | Obligatoria, mínimo 8 caracteres con al menos una letra y un número; se guarda cifrada |
 | Foto de perfil | Imagen | Opcional |
 | Biografía | Texto (máx. 300) | Opcional |
+| Compañero | Enumerado: hola, cascos, fiesta, patinando, disco, ninguno | Obligatorio; por defecto, cascos. Con «ninguno», el perfil no muestra compañero (HU-60) |
 | Rol de plataforma | Enumerado: usuario, administrador | Obligatorio; por defecto, usuario |
 | Estado | Enumerado: activo, suspendido | Obligatorio; por defecto, activo |
 | Motivo de suspensión | Texto (máx. 300) | Obligatorio si el estado es suspendido |
@@ -135,7 +136,8 @@ La pareja de usuarios es única.
 | --- | --- | --- |
 | Identificador | Identificador | Único |
 | Nombre | Texto (máx. 150) | Obligatorio |
-| Imagen | Imagen | Opcional |
+| Imagen | Imagen | Opcional; se obtiene de Wikimedia Commons (ADR-0005) |
+| Crédito de la imagen | Texto (máx. 300) | Obligatorio si hay imagen: autor y licencia, que se muestran junto a ella |
 | Género musical | Texto (máx. 50) | Opcional |
 | Descripción | Texto (máx. 1.000) | Opcional |
 | Identificador externo | Texto | Obligatorio, único (identificador en la fuente externa) |
@@ -237,6 +239,8 @@ La pareja autor–elemento reseñado es única.
 
 **Gestión:** la crea, modifica y elimina su autor. El administrador de la plataforma puede retirarla si incumple las normas.
 
+**Observaciones:** al eliminar una reseña se elimina también su valoración, que deja de contar en la media (HU-47). Una reseña modificada se muestra marcada como editada.
+
 ## RI-11 · Favorito
 
 **Descripción:** marca que un usuario asigna a una canción, un álbum o un artista para tenerlo a mano en su perfil. No es un tablero: no se puede nombrar ni organizar.
@@ -270,6 +274,7 @@ La pareja usuario–elemento es única.
 | Descripción | Texto (máx. 500) | Opcional |
 | Nivel de privacidad | Enumerado: público, solo amigos, privado | Obligatorio; por defecto, el de la configuración del propietario |
 | Contenido | Lista de referencias a Canción o Álbum | Sin elementos repetidos |
+| Portada | Referencia a un elemento del propio tablero | Opcional; si no se elige, se usa la carátula del primer elemento añadido (PA-26-03) |
 | Seguidores | Lista de referencias a Usuario | Solo si el tablero es público |
 | Fecha de creación | Fecha y hora | Obligatoria, la asigna el sistema |
 
@@ -367,7 +372,7 @@ La pareja denunciante–contenido es única.
 
 ## RI-17 · Notificación
 
-**Descripción:** aviso que el sistema envía por correo electrónico a un usuario, a la dirección con la que se registró, cuando se produce algo que le afecta directamente.
+**Descripción:** aviso que el sistema genera para un usuario cuando se produce algo que le afecta directamente. El usuario lo ve en la web, en la campana de la barra superior y en la pantalla de avisos, y más adelante también lo recibirá por correo electrónico, en la dirección con la que se registró (HU-11).
 
 **Atributos:**
 
@@ -375,14 +380,15 @@ La pareja denunciante–contenido es única.
 | --- | --- | --- |
 | Identificador | Identificador | Único |
 | Destinatario | Referencia a Usuario | Obligatoria |
-| Tipo | Enumerado: nuevo seguidor, solicitud de amistad, amistad aceptada, invitación a comunidad, solicitud de acceso, respuesta de acceso, comunidad eliminada, expulsión de comunidad, tablero actualizado, nueva denuncia en comunidad, denuncia resuelta | Obligatorio |
+| Tipo | Enumerado: nuevo seguidor, solicitud de amistad, amistad aceptada, invitación a comunidad, solicitud de acceso, respuesta de acceso, comunidad eliminada, expulsión de comunidad, tablero actualizado, nueva denuncia en comunidad, denuncia resuelta, publicación eliminada | Obligatorio |
 | Elemento relacionado | Referencia | Obligatoria |
 | Fecha de envío del correo | Fecha y hora | La asigna el sistema al enviar el correo |
+| Fecha de lectura | Fecha y hora | Opcional; la asigna el sistema cuando el usuario abre sus avisos. Mientras está vacía, el aviso cuenta como no leído |
 | Fecha | Fecha y hora | Obligatoria, la asigna el sistema |
 
 **Relaciones:** pertenece a un usuario (RI-01) · muchos a 1.
 
-**Gestión:** la genera automáticamente el sistema y la envía al correo con el que se registró el destinatario.
+**Gestión:** la genera automáticamente el sistema. El destinatario la ve en la web y se marca como leída al abrir sus avisos. El envío al correo con el que se registró está pendiente (HU-11).
 
 ## RI-18 · Recomendación
 

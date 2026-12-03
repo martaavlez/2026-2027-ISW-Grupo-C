@@ -1,8 +1,8 @@
 # ADR-0004. APLICACIÓN SOLO WEB CON SESIÓN MEDIANTE JWT
 
-**Estado:** Aceptado
-**Fecha:** 23/11/2026
-**Sustituye a:** [ADR-0001](0001-estilo-arquitectonico.md)
+**Estado:** Aceptado  
+**Fecha:** 23/11/2026  
+**Sustituye a:** [ADR-0001](0001-estilo-arquitectonico.md)  
 **Requisitos relacionados:** RNF-01, RNF-02, RNF-11
 
 ## 1. Contexto

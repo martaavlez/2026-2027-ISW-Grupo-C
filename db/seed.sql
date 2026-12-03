@@ -1,18 +1,18 @@
 -- =====================================================================
--- Repeat · Datos de prueba para desarrollo y tests (Tarea 5)
+-- Hertz · Datos de prueba para desarrollo y tests (Tarea 5)
 -- Usuarios ficticios (nunca nombres reales del equipo) y un catálogo
 -- inventado. El catálogo real llega con la importación de MusicBrainz (HU-20).
--- Todas las cuentas tienen la contraseña de prueba: Repeat2026
+-- Todas las cuentas tienen la contraseña de prueba: Hertz2026
 -- =====================================================================
 BEGIN;
 
 -- Usuarios (RI-01) y su configuración de privacidad (RI-02)
 INSERT INTO users (id, name, username, email, password_hash, bio, role, status, suspension_reason, privacy_accepted_at) VALUES
- (1, 'Admin Repeat',  'admin',        'admin@repeat.test',  '$2b$10$YpxrEeD3x0FsQFY37WnYIuKXAHDfHdGI.gvCNjgN7S1h01DyiJfum', 'Cuenta de administración de pruebas.', 'admin', 'active', NULL, now()),
- (2, 'Lucía Vinilo',  'lucia.vinilo', 'lucia@repeat.test',  '$2b$10$YpxrEeD3x0FsQFY37WnYIuKXAHDfHdGI.gvCNjgN7S1h01DyiJfum', 'Indie y pop de los 2000.',            'user',  'active', NULL, now()),
- (3, 'Marco Casete',  'marco_casete', 'marco@repeat.test',  '$2b$10$YpxrEeD3x0FsQFY37WnYIuKXAHDfHdGI.gvCNjgN7S1h01DyiJfum', 'Rock y lo que suene en la radio.',     'user',  'active', NULL, now()),
- (4, 'Nora Eco',      'nora.eco',     'nora@repeat.test',   '$2b$10$YpxrEeD3x0FsQFY37WnYIuKXAHDfHdGI.gvCNjgN7S1h01DyiJfum', NULL,                                   'user',  'active', NULL, now()),
- (5, 'Teo Bucle',     'teo.bucle',    'teo@repeat.test',    '$2b$10$YpxrEeD3x0FsQFY37WnYIuKXAHDfHdGI.gvCNjgN7S1h01DyiJfum', NULL,                                   'user',  'suspended', 'Spam repetido en reseñas.', now());
+ (1, 'Admin Hertz',   'admin',        'admin@hertz.test',   '$2b$10$Kx6yU0ikyXw5jLNIqlnBseqfUyK/QmoQ8wkz9zVfEI3vwprZRCK6O', 'Cuenta de administración de pruebas.', 'admin', 'active', NULL, now()),
+ (2, 'Lucía Vinilo',  'lucia.vinilo', 'lucia@hertz.test',   '$2b$10$Kx6yU0ikyXw5jLNIqlnBseqfUyK/QmoQ8wkz9zVfEI3vwprZRCK6O', 'Indie y pop de los 2000.',            'user',  'active', NULL, now()),
+ (3, 'Marco Casete',  'marco_casete', 'marco@hertz.test',   '$2b$10$Kx6yU0ikyXw5jLNIqlnBseqfUyK/QmoQ8wkz9zVfEI3vwprZRCK6O', 'Rock y lo que suene en la radio.',     'user',  'active', NULL, now()),
+ (4, 'Nora Eco',      'nora.eco',     'nora@hertz.test',    '$2b$10$Kx6yU0ikyXw5jLNIqlnBseqfUyK/QmoQ8wkz9zVfEI3vwprZRCK6O', NULL,                                   'user',  'active', NULL, now()),
+ (5, 'Teo Bucle',     'teo.bucle',    'teo@hertz.test',     '$2b$10$Kx6yU0ikyXw5jLNIqlnBseqfUyK/QmoQ8wkz9zVfEI3vwprZRCK6O', NULL,                                   'user',  'suspended', 'Spam repetido en reseñas.', now());
 
 INSERT INTO privacy_settings (user_id, default_content_privacy, favorites_visibility) VALUES
  (1, 'public', 'public'), (2, 'public', 'public'), (3, 'friends', 'friends'), (4, 'private', 'public'), (5, 'public', 'public');

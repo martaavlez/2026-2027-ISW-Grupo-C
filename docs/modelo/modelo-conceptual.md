@@ -4,13 +4,13 @@ El modelo conceptual representa, con un diagrama de clases (Tema 4), las clases 
 
 ## Usuarios y red social
 
-El usuario tiene una configuración de privacidad propia (composición). Seguimiento, Amistad y Bloqueo son clases asociativas de la relación del usuario consigo mismo: cada extremo indica el papel de cada usuario. El usuario recibe avisos por correo y genera actividad.
+El usuario tiene una configuración de privacidad propia (composición). Seguimiento, Amistad y Bloqueo son clases asociativas de la relación del usuario consigo mismo: cada extremo indica el papel de cada usuario. El usuario elige el compañero (gusanillo) que se ve en su perfil (HU-60), recibe avisos, que ve en la web y marca como leídos (HU-11), y genera actividad.
 
 ![Figura 1. Modelo conceptual: usuarios y red social](1-usuarios-y-red-social.png)
 
 ## Catálogo y agente de IA
 
-Artistas, álbumes y canciones son elementos del catálogo importados de MusicBrainz. Álbumes y canciones se pueden valorar, por eso comparten la clase abstracta ElementoValorable. Un álbum y una canción pueden tener varios artistas, y la canción no existe sin su álbum (composición). El agente de IA registra sus correcciones seguras y crea incidencias que resuelve el administrador; lo que el administrador elimina queda excluido de las importaciones. Cada importación queda registrada con su resultado; la diaria trae lo publicado desde la última importación correcta (HU-20).
+Artistas, álbumes y canciones son elementos del catálogo importados de MusicBrainz; la foto del artista viene de Wikimedia Commons y se guarda con su crédito (autor y licencia). Álbumes y canciones se pueden valorar, por eso comparten la clase abstracta ElementoValorable. Un álbum y una canción pueden tener varios artistas, y la canción no existe sin su álbum (composición). El agente de IA registra sus correcciones seguras y crea incidencias que resuelve el administrador; lo que el administrador elimina queda excluido de las importaciones. Cada importación queda registrada con su resultado; la diaria trae lo publicado desde la última importación correcta (HU-20).
 
 ![Figura 2. Modelo conceptual: catálogo y agente de IA](2-catalogo-y-agente-ia.png)
 
@@ -22,13 +22,13 @@ Favorito y Reseña son clases asociativas: hay como mucho un favorito y una rese
 
 ## Tableros y rankings personales
 
-El usuario crea tableros con canciones y álbumes y puede seguir los tableros públicos de otros. El ranking personal pertenece a un álbum y se compone de las posiciones de sus canciones.
+El usuario crea tableros con canciones y álbumes, elige cuál de ellos hace de portada y puede seguir los tableros públicos de otros. El ranking personal pertenece a un álbum y se compone de las posiciones de sus canciones.
 
 ![Figura 4. Modelo conceptual: tableros y rankings personales](4-tableros-y-rankings.png)
 
 ## Comunidades y moderación
 
-Membresía es la clase asociativa de la relación entre usuario y comunidad, y guarda el rol del usuario en ella. Las solicitudes de acceso y las expulsiones son clases propias porque la misma pareja usuario–comunidad puede tener varias. Las publicaciones forman parte de su comunidad (composición) y las denuncias se refieren a una publicación o a una reseña.
+Membresía es la clase asociativa de la relación entre usuario y comunidad, y guarda el rol del usuario en ella. Las solicitudes de acceso y las expulsiones son clases propias porque la misma pareja usuario–comunidad puede tener varias. Las publicaciones forman parte de su comunidad (composición) y pueden compartir una canción o un álbum. Las denuncias se refieren a una publicación o a una reseña.
 
 ![Figura 5. Modelo conceptual: comunidades y moderación](5-comunidades-y-moderacion.png)
 
@@ -38,6 +38,9 @@ Valores posibles de los atributos de tipo enumerado que aparecen en las vistas a
 
 ![Figura 6. Modelo conceptual: tipos enumerados](6-enumeraciones.png)
 
+## Cambios del Sprint 2
+
+En el Sprint 2 se añadieron el compañero del usuario y su enumeración, la fecha de lectura de las notificaciones y el tipo «publicaciónEliminada», el crédito de la foto del artista y la portada del tablero.
 
 ## Cómo editarlo
 

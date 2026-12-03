@@ -24,7 +24,7 @@ jobs:
         env:
           POSTGRES_USER: postgres
           POSTGRES_PASSWORD: postgres
-          POSTGRES_DB: repeat
+          POSTGRES_DB: hertz
         ports:
           - 5432:5432
         options: >-
@@ -34,7 +34,7 @@ jobs:
           --health-retries 10
 
     env:
-      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/repeat
+      DATABASE_URL: postgresql://postgres:postgres@localhost:5432/hertz
 
     steps:
       - name: 1. Checkout del código
